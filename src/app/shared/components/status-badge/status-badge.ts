@@ -46,10 +46,6 @@ const STATUS_MAP: Record<string, { tone: BadgeTone; label: string }> = {
   MEDIA: { tone: 'warning', label: 'Media' },
   ALTA: { tone: 'danger', label: 'Alta' },
   CRITICA: { tone: 'danger', label: 'Crítica' },
-  // SLA (cumplimiento de la medición)
-  CUMPLE: { tone: 'success', label: 'Cumple' },
-  INCUMPLE: { tone: 'danger', label: 'Incumple' },
-  SIN_MEDICION: { tone: 'neutral', label: 'Sin mediciones' },
   // Usuarios
   ENABLED: { tone: 'success', label: 'Activo' },
   DISABLED: { tone: 'neutral', label: 'Inactivo' },

@@ -16,8 +16,6 @@ export function controlError(control: AbstractControl | null, label = 'Este camp
   if (errors['minlength']) return `Mínimo ${errors['minlength'].requiredLength} caracteres`;
   if (errors['password']) return 'Entre 8 y 72 caracteres, con al menos una letra y un número';
   if (errors['phone']) return 'Celular peruano de 9 dígitos (opcionalmente con +51)';
-  if (errors['min']) return `Mínimo ${errors['min'].min}`;
-  if (errors['max']) return `Máximo ${errors['max'].max}`;
   if (errors['document']) return DOCUMENT_HINTS[errors['document'].type as keyof typeof DOCUMENT_HINTS];
   return 'Valor inválido';
 }

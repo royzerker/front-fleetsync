@@ -54,10 +54,11 @@ Siempre con texto, nunca solo color. Definidos en `shared/components/status-badg
 | Filtros sobre tablas | contenedor `.fs-toolbar`; búsqueda con debounce de 300 ms |
 | Tabla de datos | `.fs-table-wrapper` + `mat-table` a todo el ancho, encabezado en mayúsculas pequeñas, paginación en el servidor, fila vacía con mensaje, barra de progreso al cargar |
 | Acciones de fila | menú `more_vert` con `aria-label` que nombra la fila; acciones filtradas con `*fsHasPermission` |
-| Formularios | Reactive Forms, `.fs-form-grid` (filas alineadas arriba: un error de dos líneas no estira los campos vecinos), error junto al campo (`controlError`), errores del backend con `applyServerErrors` |
+| Formularios | Reactive Forms, `.fs-form-grid`, error junto al campo (`controlError`), errores del backend con `applyServerErrors` |
 | Confirmación | `ConfirmDialog` (rojo si la acción es destructiva) |
 | Feedback | `NotificationService` (snackbar): éxito, error global (0, 403, 429, 5xx) |
 | Avisos en página | fondo suave del tono + icono + texto; **sin** borde lateral de color |
+| Módulo pendiente | `ComingSoon` con la etapa del plan |
 | Alta/edición pequeña (marca, modelo, categoría) | `SimpleFormDialog` con lista de campos y función `save` |
 | Formulario largo | página propia con secciones `.section.fs-card` (título h2) y acciones al pie; errores del backend por `code` al campo correspondiente |
 | Detalle de entidad | enlace "← Volver", `fs-page-header` con acciones, franja de resumen (`.summary`), paneles en rejilla, historial como línea de tiempo |
@@ -78,14 +79,6 @@ Siempre con texto, nunca solo color. Definidos en `shared/components/status-badg
 | Pagos anulados | fila atenuada y monto tachado |
 | Calendario mensual | grilla lunes–domingo con días de relleno atenuados, hoy en círculo azul, eventos como etiquetas con borde izquierdo del color del estado (`shared/forms/calendar.monthGrid`) |
 | Advertencia confirmable | aviso `warning` en el diálogo y el botón cambia a "… de todas formas" (ej. mantenimiento sobre un contrato) |
-| Cumplimiento (SLA) | badges `CUMPLE` (success), `INCUMPLE` (danger), `SIN_MEDICION` (neutral); umbral con símbolo legible ("≥ 95 %", "≤ 24 horas"); KPI de cumplimiento con barra de progreso fina `success` |
-| Vista previa de evaluación | en diálogos que registran una medición, aviso suave verde/rojo que anticipa el resultado antes de guardar (el backend decide) |
-| Navegación por mes | chevrons + "Setiembre de 2026" en la `.fs-toolbar`; el mes siguiente al actual queda deshabilitado |
-| Tarjetas KPI (dashboard) | tarjeta-enlace con icono + etiqueta, valor en Lexend 2xl, nota en xs; 3 columnas desde 1200 px, 2 en móvil; barra apilada de flota por estado con los colores de los badges; tendencia ↑ verde / ↓ rojo con el % |
-| Gráficos | `fs-chart` (Chart.js): una serie principal `--fs-primary`, comparación con `--fs-neutral` punteada (no solo color), relleno 14 %, rejilla horizontal `--fs-border`, sin animación con `prefers-reduced-motion`; debajo, "Ver datos" con la tabla equivalente |
-| Barras de ranking | lista con etiqueta, monto y barra fina `--fs-primary` proporcional al total (método de pago, categoría) |
-| Antigüedad de deuda | tramos 1–30 `--fs-warning`, 31–60 `--fs-orange`, 61–90 `--fs-danger`, > 90 `--fs-danger-strong`; barra apilada por cliente |
-| Rango de reporte | atajos (Últimos 30 días, Este mes, Últimos 3 meses, Este año) como toggles en escritorio y lista en móvil + rango de fechas + agrupación; "Exportar CSV" a la derecha solo con `report.export` |
 | Fechas escritas | el datepicker acepta `dd/mm/aaaa` y `dd-mm-aa` (`FsDateAdapter`); fechas imposibles quedan inválidas |
 
 ## 6. Accesibilidad (mínimos)

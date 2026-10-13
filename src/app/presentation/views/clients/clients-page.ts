@@ -12,7 +12,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
-import { Router, RouterLink, ActivatedRoute } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, filter } from 'rxjs';
 
 import { AuthService } from '../../../core/auth/auth.service';
@@ -77,10 +77,7 @@ export class ClientsPage {
 
   protected readonly search = signal('');
   protected readonly status = signal<ClientStatus | ''>('');
-  /** `?paymentStatus=MOROSO` desde la tarjeta "Clientes morosos" del dashboard (PRD-10 HU-10-01). */
-  protected readonly paymentStatus = signal<ClientPaymentStatus | ''>(
-    (inject(ActivatedRoute).snapshot.queryParamMap.get('paymentStatus') as ClientPaymentStatus | null) ?? '',
-  );
+  protected readonly paymentStatus = signal<ClientPaymentStatus | ''>('');
   protected readonly clientType = signal<ClientType | ''>('');
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(20);

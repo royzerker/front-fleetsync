@@ -41,9 +41,6 @@
   --fs-info-soft: #dbeafe;
   --fs-danger: #b91c1c;
   --fs-danger-soft: #fee2e2;
-  // Escala de antigüedad de deuda (reporte de morosos): warning → orange → danger → danger-strong.
-  --fs-orange: #c2410c;
-  --fs-danger-strong: #7f1d1d;
   --fs-neutral: #475569;
   --fs-neutral-soft: #f1f5f9;
 
@@ -251,8 +248,6 @@ a {
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   // Separación vertical para que los textos de ayuda no toquen la etiqueta del campo siguiente.
   gap: var(--fs-space-2) var(--fs-space-4);
-  // Un error de dos líneas no estira los campos vecinos de la misma fila.
-  align-items: start;
 }
 
 .fs-form-grid .fs-full {

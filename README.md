@@ -1,8 +1,8 @@
 # front-fleetsync
 
-Frontend de **FleetSync**, el sistema de alquiler de flotas vehiculares: catálogo y solicitudes de los clientes, contratos, monitoreo GPS en tiempo real, mantenimiento, SLA, facturación, alertas y dashboard de KPIs.
+Frontend de **FleetSync**, el sistema de alquiler de flotas vehiculares: catálogo y solicitudes de los clientes, contratos, monitoreo GPS en tiempo real, mantenimiento, facturación y alertas.
 
-**Stack:** Angular 22 (standalone, zoneless, signals) · Angular Material 22 · Leaflet · Chart.js · STOMP sobre WebSocket · Vitest · Playwright.
+**Stack:** Angular 22 (standalone, zoneless, signals) · Angular Material 22 · Leaflet · STOMP sobre WebSocket · Vitest.
 
 El backend vive en el repositorio **`backend-fleetsync`**. Reglas del proyecto en [`CLAUDE.md`](CLAUDE.md) y sistema visual en [`docs/design-system.md`](docs/design-system.md). Los requisitos funcionales (PRDs) están en `backend-fleetsync/docs/prd/`.
 
@@ -52,22 +52,7 @@ Usuarios de demostración que crea el backend en el perfil `dev`; la contraseña
 npm start              # ng serve en http://localhost:4200
 npm test               # pruebas unitarias con Vitest
 npm run build          # build de producción en dist/
-npm run e2e            # Playwright (e2e/) contra la app en marcha; requiere E2E_PASSWORD y usa Edge (E2E_CHANNEL)
 ```
-
-## En Docker
-
-El `Dockerfile` construye la app y la sirve con nginx, que hace de proxy a `/api`, `/ws` y `/uploads` hacia `BACKEND_URL`.
-
-```bash
-docker compose up -d --build                                   # http://localhost:8081, backend en el host :8080
-BACKEND_URL=http://mi-backend:8080 docker compose up -d --build # otro backend
-```
-
-| Variable | Por defecto | Uso |
-|---|---|---|
-| `BACKEND_URL` | `http://host.docker.internal:8080` | Backend al que nginx reenvía las peticiones |
-| `WEB_PORT` | `8081` | Puerto donde se publica el frontend |
 
 ## Estructura
 
@@ -77,6 +62,6 @@ src/app/
 ├── shared/         # componentes, directivas, formularios (validadores/errores) y pipes reutilizables
 └── presentation/
     ├── layouts/shell/   # layout autenticado (personal y portal)
-    └── views/           # vistas por módulo (auth, dashboard, portal, admin, reports, sla, errors…)
-nginx/              # plantilla de nginx para la imagen Docker
+    └── views/           # vistas por módulo (auth, dashboard, fleet, clients, monitoring, maintenance, contracts,
+                         # billing, alerts, portal, admin, errors, coming-soon)
 ```

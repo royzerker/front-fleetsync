@@ -26,7 +26,6 @@ import { StatusBadge } from '../../../shared/components/status-badge/status-badg
 import { HasPermissionDirective } from '../../../shared/directives/has-permission.directive';
 import { LimaDatePipe } from '../../../shared/pipes/lima-date.pipe';
 import { PenCurrencyPipe } from '../../../shared/pipes/pen-currency.pipe';
-import { ContractSlas } from '../sla/contract-slas';
 import { ApproveDialog } from './approve-dialog';
 import { InspectionDialog, InspectionDialogData, InspectionMode } from './inspection-dialog';
 
@@ -45,7 +44,6 @@ import { InspectionDialog, InspectionDialogData, InspectionMode } from './inspec
     HasPermissionDirective,
     LimaDatePipe,
     PenCurrencyPipe,
-    ContractSlas,
   ],
   templateUrl: './contract-detail-page.html',
   styleUrl: './contract-detail-page.scss',
@@ -65,7 +63,6 @@ export class ContractDetailPage {
   protected readonly label = contractStatusLabel;
   protected readonly invoiceColumns = ['invoiceNumber', 'issueDate', 'dueDate', 'totalAmount', 'balanceDue', 'status'];
   protected readonly downloading = signal(false);
-  protected readonly canSeeSla = computed(() => this.auth.hasPermission('sla.read'));
   private readonly tick = signal(0);
 
   protected readonly contract = rxResource({

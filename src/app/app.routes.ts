@@ -4,6 +4,14 @@ import { Router, Routes } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
 import { authGuard, clientGuard, guestGuard, permissionGuard, staffGuard } from './core/guards/auth.guards';
 
+/** Datos de las vistas "Próximamente" de módulos de etapas futuras. */
+function comingSoon(title: string, prd: string, stage: number) {
+  return {
+    loadComponent: () => import('./presentation/views/coming-soon/coming-soon').then((m) => m.ComingSoon),
+    data: { title, prd, stage },
+  };
+}
+
 export const routes: Routes = [
   {
     path: '',
@@ -53,7 +61,7 @@ export const routes: Routes = [
         path: 'dashboard',
         title: 'Inicio · FleetSync',
         canActivate: [permissionGuard('dashboard.read')],
-        loadComponent: () => import('./presentation/views/dashboard/dashboard-page').then((m) => m.DashboardPage),
+        loadComponent: () => import('./presentation/views/dashboard/staff-home').then((m) => m.StaffHome),
       },
       {
         path: 'monitoreo',
@@ -145,31 +153,7 @@ export const routes: Routes = [
         canActivate: [permissionGuard('payment.create')],
         loadComponent: () => import('./presentation/views/billing/payment-form-page').then((m) => m.PaymentFormPage),
       },
-      {
-        path: 'sla',
-        title: 'Cumplimiento de SLA · FleetSync',
-        canActivate: [permissionGuard('sla.read')],
-        loadComponent: () => import('./presentation/views/sla/sla-page').then((m) => m.SlaPage),
-      },
-      { path: 'reportes', pathMatch: 'full', redirectTo: 'reportes/ocupacion' },
-      {
-        path: 'reportes/ocupacion',
-        title: 'Ocupación de flota · FleetSync',
-        canActivate: [permissionGuard('report.read')],
-        loadComponent: () => import('./presentation/views/reports/occupancy-report-page').then((m) => m.OccupancyReportPage),
-      },
-      {
-        path: 'reportes/ingresos',
-        title: 'Ingresos · FleetSync',
-        canActivate: [permissionGuard('report.read')],
-        loadComponent: () => import('./presentation/views/reports/revenue-report-page').then((m) => m.RevenueReportPage),
-      },
-      {
-        path: 'reportes/morosos',
-        title: 'Clientes morosos · FleetSync',
-        canActivate: [permissionGuard('report.read')],
-        loadComponent: () => import('./presentation/views/reports/delinquent-report-page').then((m) => m.DelinquentReportPage),
-      },
+      { path: 'reportes', canActivate: [permissionGuard('report.read')], ...comingSoon('Reportes', 'PRD-10', 11) },
       {
         path: 'alertas',
         title: 'Alertas · FleetSync',

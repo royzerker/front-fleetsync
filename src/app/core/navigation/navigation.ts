@@ -31,7 +31,6 @@ export const STAFF_NAVIGATION: NavSection[] = [
       { label: 'Mantenimiento', icon: 'build', route: '/flota/mantenimientos', permissions: ['maintenance.read'] },
       { label: 'Alquileres', icon: 'contract', route: '/contratos', permissions: ['contract.read'] },
       { label: 'Clientes', icon: 'group', route: '/clientes', permissions: ['client.read'] },
-      { label: 'Cumplimiento SLA', icon: 'verified', route: '/sla', permissions: ['sla.read'] },
     ],
   },
   {

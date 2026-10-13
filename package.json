@@ -6,8 +6,7 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test",
-    "e2e": "playwright test"
+    "test": "ng test"
   },
   "private": true,
   "packageManager": "npm@12.0.1",
@@ -21,7 +20,6 @@
     "@angular/platform-browser": "^22.2.0",
     "@angular/router": "^22.2.0",
     "@stomp/rx-stomp": "^2.4.0",
-    "chart.js": "^4.5.1",
     "leaflet": "^1.9.4",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
@@ -30,7 +28,6 @@
     "@angular/build": "^22.2.2",
     "@angular/cli": "^22.2.2",
     "@angular/compiler-cli": "^22.2.0",
-    "@playwright/test": "^1.64.0",
     "@types/leaflet": "^1.9.22",
     "jsdom": "^30.0.0",
     "prettier": "^3.8.1",

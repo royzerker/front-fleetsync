@@ -8,10 +8,8 @@ import { filter } from 'rxjs';
 
 import { ApiError } from '../../../core/models/api-error';
 import { BILLING_FREQUENCY_LABELS, contractBadgeStatus, contractStatusLabel } from '../../../core/models/contract.models';
-import { ContractSla, formatMeasure, formatThreshold } from '../../../core/models/sla.models';
 import { ContractService, saveBlob } from '../../../core/services/contract.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { SlaService } from '../../../core/services/sla.service';
 import { SimpleFormDialog, SimpleFormDialogData } from '../../../shared/components/simple-form-dialog/simple-form-dialog';
 import { StatusBadge } from '../../../shared/components/status-badge/status-badge';
 import { LimaDatePipe } from '../../../shared/pipes/lima-date.pipe';
@@ -56,23 +54,6 @@ import { PenCurrencyPipe } from '../../../shared/pipes/pen-currency.pipe';
             <dt>Motivo</dt><dd>{{ c.cancellationReason }}</dd>
           }
         </dl>
-        @if (slas().length) {
-          <section class="sla" aria-label="Niveles de servicio">
-            <h3>Niveles de servicio garantizados</h3>
-            <ul>
-              @for (s of slas(); track s.id) {
-                <li>
-                  <span>{{ s.metric.name }} <strong class="fs-numeric">{{ threshold(s) }}</strong></span>
-                  @if (s.lastMeasurement; as m) {
-                    <span class="measured fs-numeric" [class.breach]="!m.compliant">
-                      Último periodo: {{ measure(m.measuredValue, s.metric.unit) }}
-                    </span>
-                  }
-                </li>
-              }
-            </ul>
-          </section>
-        }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         @if (c.status === 'PENDIENTE') {
@@ -101,12 +82,6 @@ import { PenCurrencyPipe } from '../../../shared/pipes/pen-currency.pipe';
     .strong { font-weight: 600; }
     .due { color: var(--fs-danger); font-weight: 600; }
     .cancel { color: var(--fs-danger); margin-right: auto; }
-    .sla { margin-top: var(--fs-space-4); padding-top: var(--fs-space-3); border-top: 1px solid var(--fs-border); }
-    .sla h3 { margin: 0 0 var(--fs-space-2); font-size: var(--fs-text-sm); font-weight: 600; }
-    .sla ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--fs-space-2); font-size: var(--fs-text-sm); }
-    .sla li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--fs-space-1) var(--fs-space-3); }
-    .measured { color: var(--fs-success); }
-    .measured.breach { color: var(--fs-danger); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -115,7 +90,6 @@ export class ContractModal {
   private readonly dialog = inject(MatDialog);
   private readonly dialogRef = inject(MatDialogRef<ContractModal, boolean>);
   private readonly notifications = inject(NotificationService);
-  private readonly slaService = inject(SlaService);
   private readonly id = inject<{ id: string }>(MAT_DIALOG_DATA).id;
 
   protected readonly frequencyLabels = BILLING_FREQUENCY_LABELS;
@@ -123,21 +97,10 @@ export class ContractModal {
   protected readonly label = contractStatusLabel;
   protected readonly downloading = signal(false);
   protected readonly contract = rxResource({ stream: () => this.contracts.get(this.id) });
-  /** Resumen de SLA del contrato (PRD-07 §10); si falla no bloquea el modal. */
-  private readonly slaResource = rxResource({ stream: () => this.slaService.forContract(this.id) });
-  protected readonly slas = computed(() => (this.slaResource.hasValue() ? this.slaResource.value().filter((s) => s.active) : []));
   protected readonly loadError = computed(() => {
     const error = this.contract.error();
     return error ? ApiError.from(error).detail : '';
   });
-
-  protected threshold(s: ContractSla): string {
-    return formatThreshold(s.metric.operatorSymbol, s.thresholdValue, s.metric.unit);
-  }
-
-  protected measure(value: number, unit: string): string {
-    return formatMeasure(value, unit);
-  }
 
   protected download(id: string, number: string): void {
     this.downloading.set(true);

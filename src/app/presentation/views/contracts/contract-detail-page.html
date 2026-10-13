@@ -120,12 +120,6 @@
     </section>
   </div>
 
-  @if (canSeeSla()) {
-    <section class="panel fs-card sla-panel">
-      <fs-contract-slas [contract]="c" />
-    </section>
-  }
-
   @if (invoices.hasValue()) {
     <section class="panel fs-card">
       <h2>Facturas</h2>
