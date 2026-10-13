@@ -1,0 +1,85 @@
+<fs-page-header title="Vehículos disponibles" subtitle="Elige un vehículo para ver sus detalles y solicitar el alquiler" />
+
+<div class="fs-toolbar">
+  <mat-form-field>
+    <mat-label>Categoría</mat-label>
+    <mat-select [ngModel]="categoryId()" (ngModelChange)="categoryId.set($event); resetPage()">
+      <mat-option value="">Todas</mat-option>
+      @for (category of categories(); track category.id) {
+        <mat-option [value]="category.id">{{ category.name }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Transmisión</mat-label>
+    <mat-select [ngModel]="transmission()" (ngModelChange)="transmission.set($event); resetPage()">
+      <mat-option value="">Cualquiera</mat-option>
+      @for (code of transmissions; track code) {
+        <mat-option [value]="code">{{ transmissionLabels[code] }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Precio máximo por día (S/)</mat-label>
+    <input matInput type="number" min="0" step="10" [ngModel]="maxRate()" (ngModelChange)="maxRate.set($event); resetPage()" />
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Ordenar por precio</mat-label>
+    <mat-select [ngModel]="sort()" (ngModelChange)="sort.set($event); resetPage()">
+      <mat-option value="asc">Menor a mayor</mat-option>
+      <mat-option value="desc">Mayor a menor</mat-option>
+    </mat-select>
+  </mat-form-field>
+  @if (hasFilters()) {
+    <button mat-button type="button" (click)="clearFilters()">Limpiar filtros</button>
+  }
+</div>
+
+@if (result.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando catálogo" />
+}
+
+@if (loadError()) {
+  <p class="message" role="alert">{{ loadError() }}</p>
+} @else if (!result.isLoading() && vehicles().length === 0) {
+  <section class="empty fs-card">
+    <mat-icon aria-hidden="true">directions_car</mat-icon>
+    <h2>No hay vehículos con esos filtros</h2>
+    <p>Prueba con otra categoría o un precio mayor.</p>
+    @if (hasFilters()) {
+      <button mat-stroked-button type="button" (click)="clearFilters()">Ver todos</button>
+    }
+  </section>
+} @else {
+  <ul class="grid" aria-label="Vehículos disponibles">
+    @for (vehicle of vehicles(); track vehicle.id) {
+      <li>
+        <a class="card fs-card" [routerLink]="['/portal/catalogo', vehicle.id]">
+          <span class="photo">
+            @if (vehicle.primaryImageUrl) {
+              <img [src]="vehicle.primaryImageUrl" [alt]="vehicle.brandName + ' ' + vehicle.modelName" loading="lazy" />
+            } @else {
+              <mat-icon aria-hidden="true">directions_car</mat-icon>
+            }
+            <span class="category">{{ vehicle.categoryName }}</span>
+          </span>
+          <span class="body">
+            <span class="name">{{ vehicle.brandName }} {{ vehicle.modelName }}</span>
+            <span class="specs">{{ vehicle.manufactureYear }} · {{ transmissionLabels[vehicle.transmission] }} · {{ vehicle.seats }} asientos · {{ fuelLabels[vehicle.fuelType] }}</span>
+            <span class="price fs-numeric">{{ vehicle.dailyRate | penCurrency }} <small>/ día</small></span>
+          </span>
+        </a>
+      </li>
+    }
+  </ul>
+  @if (total() > pageSize()) {
+    <mat-paginator
+      [length]="total()"
+      [pageIndex]="pageIndex()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="[12, 24, 48]"
+      (page)="onPage($event)"
+      aria-label="Paginación del catálogo"
+    />
+  }
+}

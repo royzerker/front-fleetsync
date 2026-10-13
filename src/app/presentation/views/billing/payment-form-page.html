@@ -1,0 +1,136 @@
+<a class="back" routerLink="/facturacion/pagos"><mat-icon aria-hidden="true">arrow_back</mat-icon>Pagos</a>
+<fs-page-header title="Registrar pago" subtitle="Elige el contrato y la factura; el monto se completa con el saldo" />
+
+<div class="layout">
+  <section class="fs-card step">
+    <h2><span class="step-number">1</span>Contrato</h2>
+    @if (contract(); as c) {
+      <div class="selected">
+        <span>
+          <strong class="fs-numeric">{{ c.contractNumber }}</strong>
+          <span class="muted">{{ c.clientName }}{{ c.plate ? ' · ' + c.plate : '' }}</span>
+        </span>
+        <button mat-button type="button" (click)="changeContract()">Cambiar</button>
+      </div>
+    } @else {
+      <mat-form-field class="search">
+        <mat-label>Buscar contrato</mat-label>
+        <mat-icon matPrefix>search</mat-icon>
+        <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="N° de contrato, cliente o placa" />
+      </mat-form-field>
+      @if (contractResults.isLoading()) {
+        <mat-progress-bar mode="indeterminate" aria-label="Buscando contratos" />
+      }
+      <ul class="options">
+        @for (c of contractResults.value()?.content ?? []; track c.id) {
+          <li>
+            <button type="button" class="option" (click)="selectContract(c)">
+              <span>
+                <strong class="fs-numeric">{{ c.contractNumber }}</strong>
+                <span class="muted">{{ c.clientName }} · {{ c.plate }}</span>
+              </span>
+              <span class="fs-numeric" [class.due]="c.balanceDue > 0">{{ c.balanceDue > 0 ? (c.balanceDue | penCurrency) : 'Sin saldo' }}</span>
+            </button>
+          </li>
+        } @empty {
+          @if (search().trim() && !contractResults.isLoading()) {
+            <li class="empty">No se encontraron contratos.</li>
+          }
+        }
+      </ul>
+    }
+
+    @if (contract()) {
+      <h2 class="second"><span class="step-number">2</span>Factura</h2>
+      @if (invoices.isLoading()) {
+        <mat-progress-bar mode="indeterminate" aria-label="Cargando facturas" />
+      }
+      <ul class="options">
+        @for (i of payable(); track i.id) {
+          <li>
+            <button type="button" class="option" [class.selected]="invoice()?.id === i.id" (click)="selectInvoice(i)">
+              <span>
+                <strong class="fs-numeric">#{{ i.invoiceNumber }}</strong>
+                <span class="muted fs-numeric">Vence {{ i.dueDate | limaDate }}{{ i.daysOverdue > 0 ? ' · vencida' : '' }}</span>
+              </span>
+              <span class="fs-numeric strong">Saldo {{ i.balanceDue | penCurrency }}</span>
+            </button>
+          </li>
+        } @empty {
+          @if (!invoices.isLoading()) {
+            <li class="empty">Este contrato no tiene facturas con saldo.</li>
+          }
+        }
+      </ul>
+    }
+  </section>
+
+  <section class="fs-card step">
+    @if (receipt(); as r) {
+      <div class="receipt" role="status">
+        <mat-icon aria-hidden="true">check_circle</mat-icon>
+        <h2>Pago registrado</h2>
+        <p class="receipt-number fs-numeric">{{ r.receiptNumber }}</p>
+        <dl>
+          <dt>Factura</dt><dd class="fs-numeric">{{ r.invoiceNumber }}</dd>
+          <dt>Monto</dt><dd class="fs-numeric">{{ r.amount | penCurrency }}</dd>
+          <dt>Medio</dt><dd>{{ methodLabels[r.paymentMethod] }}</dd>
+          <dt>Fecha</dt><dd class="fs-numeric">{{ r.paymentDate | limaDate }}</dd>
+        </dl>
+        <div class="receipt-actions">
+          <a mat-stroked-button [routerLink]="['/facturacion/facturas', r.invoiceId]">Ver factura</a>
+          <button mat-flat-button type="button" (click)="changeContract()">Registrar otro pago</button>
+        </div>
+      </div>
+    } @else if (invoice(); as i) {
+      <h2><span class="step-number">3</span>Pago de #{{ i.invoiceNumber }}</h2>
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="fs-form-grid">
+          <mat-form-field>
+            <mat-label>Monto (S/)</mat-label>
+            <input matInput type="number" min="0.01" step="0.01" formControlName="amount" />
+            <mat-hint>Saldo: {{ i.balanceDue | penCurrency }}</mat-hint>
+            <mat-error>{{ error('amount', 'El monto') }}</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Medio de pago</mat-label>
+            <mat-select formControlName="paymentMethod">
+              @for (m of methods; track m) {
+                <mat-option [value]="m">{{ methodLabels[m] }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Fecha de pago</mat-label>
+            <input matInput [matDatepicker]="date" formControlName="paymentDate" [max]="today" [min]="issueDate()" />
+            <mat-datepicker-toggle matIconSuffix [for]="date" />
+            <mat-datepicker #date />
+            <mat-error>{{ error('paymentDate', 'La fecha') }}</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>N° de operación{{ needsReference() ? '' : ' (opcional)' }}</mat-label>
+            <input matInput formControlName="operationReference" maxlength="50" />
+            <mat-error>{{ error('operationReference', 'El número de operación') }}</mat-error>
+          </mat-form-field>
+          <mat-form-field class="fs-full">
+            <mat-label>Notas</mat-label>
+            <input matInput formControlName="notes" maxlength="255" />
+          </mat-form-field>
+        </div>
+        @if (errorMessage()) {
+          <p class="form-error" role="alert">{{ errorMessage() }}</p>
+        }
+        <div class="actions">
+          <button mat-flat-button type="submit" [disabled]="saving()">
+            @if (saving()) { <mat-spinner diameter="18" /> } @else { Registrar pago }
+          </button>
+        </div>
+      </form>
+    } @else {
+      <div class="placeholder">
+        <mat-icon aria-hidden="true">receipt_long</mat-icon>
+        <p>Selecciona un contrato y una factura con saldo para registrar el pago.</p>
+      </div>
+    }
+  </section>
+</div>

@@ -1,0 +1,75 @@
+.matrix {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: var(--fs-text-sm);
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--fs-space-3);
+  background: var(--fs-surface-muted);
+  border-bottom: 1px solid var(--fs-border);
+  text-align: left;
+}
+
+.role-col {
+  width: 140px;
+  text-align: center;
+}
+
+thead .role-col {
+  text-align: center;
+}
+
+.role-name {
+  display: block;
+  font-weight: 600;
+}
+
+.role-count {
+  display: block;
+  color: var(--fs-text-subtle);
+  font-size: var(--fs-text-xs);
+  font-weight: 400;
+}
+
+.module-row th {
+  padding: var(--fs-space-3) var(--fs-space-3) var(--fs-space-2);
+  background: var(--fs-surface);
+  color: var(--fs-text-muted);
+  font-size: var(--fs-text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+}
+
+tbody tr:not(.module-row) {
+  border-top: 1px solid var(--fs-border);
+
+  &:hover {
+    background: var(--fs-surface-muted);
+  }
+}
+
+.permission-col {
+  padding: var(--fs-space-2) var(--fs-space-3);
+  font-weight: 400;
+  text-align: left;
+}
+
+.permission-name {
+  display: block;
+  color: var(--fs-text);
+}
+
+.permission-code {
+  color: var(--fs-text-subtle);
+  font-size: var(--fs-text-xs);
+}
+
+.error {
+  color: var(--fs-danger);
+}

@@ -1,0 +1,79 @@
+<a class="back" [routerLink]="['/portal/catalogo', id()]"><mat-icon aria-hidden="true">arrow_back</mat-icon>Volver al vehículo</a>
+
+@if (vehicle.isLoading() && !vehicle.hasValue()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando vehículo" />
+}
+@if (loadError()) {
+  <p class="error" role="alert">Este vehículo ya no está disponible. <a routerLink="/portal/catalogo">Ver otros vehículos</a></p>
+}
+
+@if (vehicle.hasValue()) {
+  @let v = vehicle.value();
+  <fs-page-header title="Solicitar alquiler" [subtitle]="v.brandName + ' ' + v.modelName + ' ' + v.manufactureYear" />
+
+  @if (profileIncomplete()) {
+    <div class="notice warning" role="status">
+      <mat-icon aria-hidden="true">badge</mat-icon>
+      <span>Registra tu licencia de conducir vigente antes de solicitar.</span>
+      <a mat-button routerLink="/portal/perfil">Completar perfil</a>
+    </div>
+  }
+
+  <div class="layout">
+    <form class="fs-card form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <h2>¿Cuándo lo necesitas?</h2>
+      <div class="fs-form-grid">
+        <mat-form-field>
+          <mat-label>Recojo</mat-label>
+          <input matInput [matDatepicker]="start" formControlName="startDate" [min]="today" />
+          <mat-datepicker-toggle matIconSuffix [for]="start" />
+          <mat-datepicker #start />
+          <mat-error>Elige la fecha de recojo</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Devolución</mat-label>
+          <input matInput [matDatepicker]="end" formControlName="endDate" [min]="form.controls.startDate.value || today" />
+          <mat-datepicker-toggle matIconSuffix [for]="end" />
+          <mat-datepicker #end />
+          <mat-error>Elige la fecha de devolución</mat-error>
+        </mat-form-field>
+        <mat-form-field class="fs-full">
+          <mat-label>Notas para el operador (opcional)</mat-label>
+          <textarea matInput rows="2" formControlName="notes" maxlength="500" placeholder="Ej. Recojo a las 9:00 a. m."></textarea>
+        </mat-form-field>
+      </div>
+
+      @if (blocker()) {
+        <div class="notice danger" role="alert">
+          <mat-icon aria-hidden="true">error</mat-icon>
+          <span>{{ blocker() }}</span>
+        </div>
+      }
+      @if (errorMessage()) {
+        <p class="error" role="alert">{{ errorMessage() }}</p>
+      }
+      <button mat-flat-button type="submit" class="submit" [disabled]="saving() || !quote() || profileIncomplete()">
+        @if (saving()) { <mat-spinner diameter="18" /> } @else { Enviar solicitud }
+      </button>
+    </form>
+
+    <aside class="fs-card summary" aria-label="Resumen">
+      @if (v.images.length) {
+        <img [src]="v.images[0].url" [alt]="v.brandName + ' ' + v.modelName" />
+      }
+      <div class="summary-body">
+        <p class="price fs-numeric">{{ v.dailyRate | penCurrency }} <small>/ día</small></p>
+        @if (quote(); as q) {
+          <dl class="fs-numeric">
+            <dt>Periodo</dt><dd>{{ q.startDate | limaDate }} – {{ q.endDate | limaDate }}</dd>
+            <dt>Días</dt><dd>{{ q.days }}</dd>
+            <dt class="total">Total estimado</dt><dd class="total">{{ q.totalAmount | penCurrency }}</dd>
+          </dl>
+          <p class="fine">IGV incluido. El pago se realiza en nuestra oficina; se factura al recoger el vehículo.</p>
+        } @else {
+          <p class="fine">Elige las fechas para ver el total.</p>
+        }
+      </div>
+    </aside>
+  </div>
+}

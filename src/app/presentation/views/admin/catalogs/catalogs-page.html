@@ -1,0 +1,85 @@
+<fs-page-header title="Catálogos de flota" subtitle="Marcas, modelos y categorías disponibles al registrar vehículos" />
+
+@if (data.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando catálogos" />
+}
+
+<mat-tab-group animationDuration="150ms">
+  <mat-tab label="Marcas y modelos">
+    <div class="tab-head">
+      <p class="fs-muted">{{ brands().length }} marcas. Los modelos se agrupan por marca; no se eliminan para conservar el historial de la flota.</p>
+      @if (canManage()) {
+        <button mat-flat-button type="button" (click)="addBrand()"><mat-icon>add</mat-icon>Nueva marca</button>
+      }
+    </div>
+    <div class="brands">
+      @for (brand of brands(); track brand.id) {
+        <section class="brand fs-card">
+          <header>
+            <h2>{{ brand.name }}</h2>
+            @if (canManage()) {
+              <button mat-icon-button type="button" (click)="editBrand(brand)" [attr.aria-label]="'Editar marca ' + brand.name" matTooltip="Editar marca">
+                <mat-icon>edit</mat-icon>
+              </button>
+            }
+          </header>
+          <ul class="models">
+            @for (model of brand.models; track model.id) {
+              <li>
+                @if (canManage()) {
+                  <button type="button" class="chip" (click)="editModel(brand, model)" [attr.aria-label]="'Editar modelo ' + model.name">
+                    {{ model.name }}<mat-icon aria-hidden="true">edit</mat-icon>
+                  </button>
+                } @else {
+                  <span class="chip">{{ model.name }}</span>
+                }
+              </li>
+            } @empty {
+              <li class="fs-muted none">Sin modelos</li>
+            }
+          </ul>
+          @if (canManage()) {
+            <button mat-button type="button" class="add-model" (click)="addModel(brand)"><mat-icon>add</mat-icon>Agregar modelo</button>
+          }
+        </section>
+      }
+    </div>
+  </mat-tab>
+
+  <mat-tab label="Categorías">
+    <div class="tab-head">
+      <p class="fs-muted">Segmentos comerciales que ve el cliente en el catálogo de alquiler.</p>
+      @if (canManage()) {
+        <button mat-flat-button type="button" (click)="editCategory()"><mat-icon>add</mat-icon>Nueva categoría</button>
+      }
+    </div>
+    <div class="fs-table-wrapper">
+      <table class="categories">
+        <thead>
+          <tr>
+            <th scope="col">Código</th>
+            <th scope="col">Nombre</th>
+            <th scope="col">Descripción</th>
+            <th scope="col"><span class="fs-sr-only">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (category of categories(); track category.id) {
+            <tr>
+              <td><code>{{ category.code }}</code></td>
+              <td>{{ category.name }}</td>
+              <td class="fs-muted">{{ category.description ?? '—' }}</td>
+              <td class="actions">
+                @if (canManage()) {
+                  <button mat-icon-button type="button" (click)="editCategory(category)" [attr.aria-label]="'Editar categoría ' + category.name">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </mat-tab>
+</mat-tab-group>

@@ -1,0 +1,173 @@
+<fs-page-header
+  [title]="isEdit() ? 'Editar vehículo' : 'Registrar vehículo'"
+  [subtitle]="isEdit() ? 'La placa no se puede modificar. El estado se cambia desde el detalle del vehículo.' : 'Datos técnicos, tarifa y documentos de la unidad'"
+/>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando vehículo" />
+}
+
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate class="form">
+  @if (errorMessage()) {
+    <div class="alert" role="alert">
+      <mat-icon aria-hidden="true">error</mat-icon>
+      <span>{{ errorMessage() }}</span>
+      @if (concurrentChange()) {
+        <button mat-button type="button" (click)="reload()">Recargar datos</button>
+      }
+    </div>
+  }
+
+  <section class="section fs-card">
+    <h2>Identificación</h2>
+    <div class="fs-form-grid">
+      <mat-form-field>
+        <mat-label>Placa</mat-label>
+        <input matInput formControlName="plate" class="uppercase" placeholder="ABC-123" maxlength="7" autocomplete="off" />
+        <mat-error>{{ error('plate', 'La placa', 'Formato ABC-123') }}</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Marca</mat-label>
+        <mat-select formControlName="brandId">
+          @for (brand of brands(); track brand.id) {
+            <mat-option [value]="brand.id">{{ brand.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-error>{{ error('brandId', 'La marca') }}</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Modelo</mat-label>
+        <mat-select formControlName="modelId">
+          @for (model of models(); track model.id) {
+            <mat-option [value]="model.id">{{ model.name }}</mat-option>
+          }
+        </mat-select>
+        @if (models().length === 0) {
+          <mat-hint>Elige primero la marca</mat-hint>
+        }
+        <mat-error>{{ error('modelId', 'El modelo') }}</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Categoría</mat-label>
+        <mat-select formControlName="categoryId">
+          @for (category of categories(); track category.id) {
+            <mat-option [value]="category.id">{{ category.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-error>{{ error('categoryId', 'La categoría') }}</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Año de fabricación</mat-label>
+        <input matInput type="number" formControlName="manufactureYear" min="1990" [max]="maxYear" />
+        <mat-error>{{ error('manufactureYear', 'El año', 'Entre 1990 y ' + maxYear) }}</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Color (opcional)</mat-label>
+        <input matInput formControlName="color" />
+      </mat-form-field>
+      <mat-form-field class="fs-full">
+        <mat-label>VIN / número de chasis (opcional)</mat-label>
+        <input matInput formControlName="vin" class="uppercase" maxlength="17" autocomplete="off" />
+        <mat-error>{{ error('vin', 'El VIN', '17 caracteres, sin I, O ni Q') }}</mat-error>
+      </mat-form-field>
+    </div>
+  </section>
+
+  <section class="section fs-card">
+    <h2>Características y tarifa</h2>
+    <div class="fs-form-grid">
+      <mat-form-field>
+        <mat-label>Combustible</mat-label>
+        <mat-select formControlName="fuelType">
+          @for (fuel of fuels; track fuel) {
+            <mat-option [value]="fuel">{{ fuelLabels[fuel] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Transmisión</mat-label>
+        <mat-select formControlName="transmission">
+          @for (transmission of transmissions; track transmission) {
+            <mat-option [value]="transmission">{{ transmissionLabels[transmission] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Asientos</mat-label>
+        <input matInput type="number" formControlName="seats" min="1" max="60" />
+        <mat-error>{{ error('seats', 'Los asientos', 'Entre 1 y 60') }}</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Kilometraje</mat-label>
+        <input matInput type="number" formControlName="mileageKm" min="0" />
+        <span matTextSuffix>km</span>
+        <mat-error>{{ error('mileageKm', 'El kilometraje', 'No puede ser negativo') }}</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Tarifa diaria (IGV incluido)</mat-label>
+        <span matTextPrefix>S/&nbsp;</span>
+        <input matInput type="number" formControlName="dailyRate" min="0.01" step="0.01" />
+        @if (isEdit()) {
+          <mat-hint>No cambia los contratos ya creados</mat-hint>
+        }
+        <mat-error>{{ error('dailyRate', 'La tarifa', 'Debe ser mayor que 0') }}</mat-error>
+      </mat-form-field>
+      @if (!isEdit()) {
+        <mat-form-field>
+          <mat-label>Estado inicial</mat-label>
+          <mat-select formControlName="initialStatus">
+            @for (status of initialStatuses; track status) {
+              <mat-option [value]="status">{{ statusLabels[status] }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>{{ error('initialStatus', 'El estado') }}</mat-error>
+        </mat-form-field>
+      }
+    </div>
+  </section>
+
+  <section class="section fs-card">
+    <h2>Documentos y GPS</h2>
+    <div class="fs-form-grid">
+      <mat-form-field>
+        <mat-label>Vencimiento del SOAT</mat-label>
+        <input matInput [matDatepicker]="soat" formControlName="soatExpiry" />
+        <mat-datepicker-toggle matIconSuffix [for]="soat" />
+        <mat-datepicker #soat />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Vencimiento de revisión técnica</mat-label>
+        <input matInput [matDatepicker]="review" formControlName="technicalReviewExpiry" />
+        <mat-datepicker-toggle matIconSuffix [for]="review" />
+        <mat-datepicker #review />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Póliza de seguro</mat-label>
+        <input matInput formControlName="insurancePolicy" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Vencimiento del seguro</mat-label>
+        <input matInput [matDatepicker]="insurance" formControlName="insuranceExpiry" />
+        <mat-datepicker-toggle matIconSuffix [for]="insurance" />
+        <mat-datepicker #insurance />
+      </mat-form-field>
+      <mat-form-field class="fs-full">
+        <mat-label>ID del dispositivo GPS (IMEI)</mat-label>
+        <input matInput formControlName="gpsDeviceId" autocomplete="off" />
+        <mat-hint>Necesario para el monitoreo en tiempo real</mat-hint>
+        <mat-error>{{ error('gpsDeviceId', 'El ID del GPS') }}</mat-error>
+      </mat-form-field>
+    </div>
+  </section>
+
+  <div class="actions">
+    <a mat-button [routerLink]="isEdit() ? ['/flota/vehiculos', id()] : ['/flota/vehiculos']">Cancelar</a>
+    <button mat-flat-button type="submit" [disabled]="saving() || loading()">
+      @if (saving()) {
+        <mat-spinner diameter="18" />
+      } @else {
+        {{ isEdit() ? 'Guardar cambios' : 'Registrar vehículo' }}
+      }
+    </button>
+  </div>
+</form>

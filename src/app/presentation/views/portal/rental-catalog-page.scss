@@ -1,0 +1,121 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--fs-space-4);
+  margin: 0 0 var(--fs-space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  color: var(--fs-text);
+  text-decoration: none;
+  transition: box-shadow var(--fs-duration-base) var(--fs-ease), transform var(--fs-duration-base) var(--fs-ease);
+
+  &:hover {
+    box-shadow: var(--fs-shadow-md);
+    transform: translateY(-2px);
+  }
+
+  &:hover .name {
+    color: var(--fs-primary);
+  }
+}
+
+.photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  background: var(--fs-surface-muted);
+  color: var(--fs-border-strong);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  mat-icon {
+    font-size: 56px;
+    width: 56px;
+    height: 56px;
+  }
+}
+
+.category {
+  position: absolute;
+  left: var(--fs-space-3);
+  top: var(--fs-space-3);
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.94);
+  color: var(--fs-navy-900);
+  font-size: var(--fs-text-xs);
+  font-weight: 600;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fs-space-1);
+  padding: var(--fs-space-4);
+}
+
+.name {
+  font-family: var(--fs-font-heading);
+  font-size: var(--fs-text-lg);
+  font-weight: 600;
+  transition: color var(--fs-duration-fast) var(--fs-ease);
+}
+
+.specs {
+  color: var(--fs-text-muted);
+  font-size: var(--fs-text-sm);
+}
+
+.price {
+  margin-top: var(--fs-space-2);
+  color: var(--fs-success);
+  font-size: var(--fs-text-lg);
+  font-weight: 700;
+
+  small {
+    color: var(--fs-text-muted);
+    font-size: var(--fs-text-sm);
+    font-weight: 400;
+  }
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--fs-space-2);
+  padding: var(--fs-space-6);
+  text-align: center;
+
+  mat-icon {
+    font-size: 40px;
+    width: 40px;
+    height: 40px;
+    color: var(--fs-text-subtle);
+  }
+
+  h2 {
+    font-size: var(--fs-text-lg);
+  }
+
+  p {
+    margin: 0;
+    color: var(--fs-text-muted);
+  }
+}
+
+.message {
+  color: var(--fs-danger);
+}

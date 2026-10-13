@@ -1,0 +1,130 @@
+<fs-page-header title="Alertas" subtitle="Vencimientos y riesgos detectados por el sistema">
+  <fs-live-indicator />
+</fs-page-header>
+
+<div class="fs-toolbar">
+  <mat-form-field>
+    <mat-label>Estado</mat-label>
+    <mat-select [ngModel]="status()" (ngModelChange)="status.set($event); resetPage()">
+      <mat-option value="">Todos</mat-option>
+      @for (code of statuses; track code) {
+        <mat-option [value]="code">{{ statusLabels[code] }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field class="fs-grow">
+    <mat-label>Tipo</mat-label>
+    <mat-select [ngModel]="type()" (ngModelChange)="type.set($event); resetPage()">
+      <mat-option value="">Todos</mat-option>
+      @for (code of types; track code) {
+        <mat-option [value]="code">{{ typeLabels[code] }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Severidad</mat-label>
+    <mat-select [ngModel]="severity()" (ngModelChange)="severity.set($event); resetPage()">
+      <mat-option value="">Todas</mat-option>
+      @for (code of severities; track code) {
+        <mat-option [value]="code">{{ severityLabels[code] }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</div>
+
+<div class="fs-table-wrapper fs-table-responsive">
+  @if (result.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Cargando alertas" />
+  }
+  <table mat-table [dataSource]="rows()">
+    <ng-container matColumnDef="severity">
+      <th mat-header-cell *matHeaderCellDef>Severidad</th>
+      <td mat-cell *matCellDef="let alert"><fs-status-badge [status]="alert.severity" /></td>
+    </ng-container>
+
+    <ng-container matColumnDef="alert">
+      <th mat-header-cell *matHeaderCellDef>Alerta</th>
+      <td mat-cell *matCellDef="let alert">
+        <span class="alert-text">
+          @if (route(alert); as link) {
+            <a class="alert-title" [routerLink]="link">{{ alert.title }}</a>
+          } @else {
+            <span class="alert-title">{{ alert.title }}</span>
+          }
+          <span class="alert-message">{{ alert.message }}</span>
+          <span class="mobile-only alert-meta">
+            {{ typeLabels[alert.alertType] }} · {{ alert.triggerDate | limaDate }}
+          </span>
+        </span>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="type">
+      <th mat-header-cell *matHeaderCellDef>Tipo</th>
+      <td mat-cell *matCellDef="let alert" class="nowrap">{{ typeLabels[alert.alertType] }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="triggerDate">
+      <th mat-header-cell *matHeaderCellDef>Fecha</th>
+      <td mat-cell *matCellDef="let alert" class="fs-numeric nowrap">{{ alert.triggerDate | limaDate }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Estado</th>
+      <td mat-cell *matCellDef="let alert">
+        <fs-status-badge [status]="alert.status" />
+        @if (alert.resolvedAt) {
+          <span class="resolved">
+            {{ alert.resolvedByName ?? 'Sistema' }} · {{ alert.resolvedAt | limaDate }}
+          </span>
+        }
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef><span class="fs-sr-only">Acciones</span></th>
+      <td mat-cell *matCellDef="let alert" class="actions-cell">
+        @if (isOpen(alert)) {
+          <ng-container *fsHasPermission="'alert.manage'">
+            <button mat-icon-button type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="'Acciones para ' + alert.title">
+              <mat-icon>more_vert</mat-icon>
+            </button>
+            <mat-menu #menu="matMenu" xPosition="before">
+              @if (alert.status === 'ABIERTA') {
+                <button mat-menu-item type="button" (click)="markRead(alert)">
+                  <mat-icon>mark_email_read</mat-icon><span>Marcar como leída</span>
+                </button>
+              }
+              <button mat-menu-item type="button" (click)="resolve(alert)">
+                <mat-icon>task_alt</mat-icon><span>Resolver</span>
+              </button>
+              <button mat-menu-item type="button" (click)="dismiss(alert)">
+                <mat-icon>do_not_disturb_on</mat-icon><span>Descartar</span>
+              </button>
+            </mat-menu>
+          </ng-container>
+        }
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns" [class.closed]="!isOpen(row)"></tr>
+    <tr class="mat-row" *matNoDataRow>
+      <td class="empty" [attr.colspan]="columns.length">
+        @if (loadError()) {
+          {{ loadError() }}
+        } @else if (!result.isLoading()) {
+          {{ status() === 'ABIERTA' ? 'No hay alertas abiertas. Todo en orden.' : 'No hay alertas que coincidan con los filtros.' }}
+        }
+      </td>
+    </tr>
+  </table>
+  <mat-paginator
+    [length]="total()"
+    [pageIndex]="pageIndex()"
+    [pageSize]="pageSize()"
+    [pageSizeOptions]="[10, 20, 50, 100]"
+    (page)="onPage($event)"
+    aria-label="Paginación de alertas"
+  />
+</div>

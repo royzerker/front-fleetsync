@@ -1,0 +1,248 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fs-space-1);
+  margin-bottom: var(--fs-space-2);
+  color: var(--fs-text-muted);
+  font-size: var(--fs-text-sm);
+  text-decoration: none;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover {
+    color: var(--fs-primary);
+  }
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--fs-space-4);
+  padding: var(--fs-space-4) var(--fs-space-5);
+  margin-bottom: var(--fs-space-4);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fs-space-1);
+}
+
+.stat-label {
+  color: var(--fs-text-muted);
+  font-size: var(--fs-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.stat-value {
+  font-family: var(--fs-font-heading);
+  font-size: var(--fs-text-lg);
+  font-weight: 600;
+
+  &.small {
+    font-family: var(--fs-font-body);
+    font-size: var(--fs-text-sm);
+    font-weight: 400;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--fs-space-4);
+  margin-bottom: var(--fs-space-4);
+}
+
+.panel {
+  padding: var(--fs-space-5);
+  margin-bottom: var(--fs-space-4);
+
+  h2 {
+    margin-bottom: var(--fs-space-3);
+    font-size: var(--fs-text-lg);
+  }
+}
+
+.grid .panel {
+  margin-bottom: 0;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fs-space-2);
+  margin-bottom: var(--fs-space-3);
+
+  h2 {
+    margin: 0;
+  }
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--fs-space-2) var(--fs-space-4);
+  margin: 0;
+  font-size: var(--fs-text-sm);
+}
+
+dt {
+  color: var(--fs-text-muted);
+}
+
+dd {
+  margin: 0;
+}
+
+.mono {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.doc-alert {
+  display: flex;
+  align-items: center;
+  gap: var(--fs-space-2);
+  margin: 0 0 var(--fs-space-3);
+  padding: var(--fs-space-2) var(--fs-space-3);
+  border-radius: var(--fs-radius-sm);
+  font-size: var(--fs-text-sm);
+
+  &.danger {
+    background: var(--fs-danger-soft);
+    color: var(--fs-danger);
+  }
+
+  &.warning {
+    background: var(--fs-warning-soft);
+    color: var(--fs-warning);
+  }
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--fs-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photo {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--fs-radius-sm);
+  border: 1px solid var(--fs-border);
+  background: var(--fs-surface-muted);
+
+  &.primary {
+    outline: 2px solid var(--fs-primary);
+    outline-offset: 2px;
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.primary-tag {
+  position: absolute;
+  left: var(--fs-space-2);
+  top: var(--fs-space-2);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--fs-primary);
+  color: #fff;
+  font-size: var(--fs-text-xs);
+  font-weight: 600;
+}
+
+.photo-actions {
+  position: absolute;
+  right: var(--fs-space-1);
+  bottom: var(--fs-space-1);
+  display: flex;
+  border-radius: var(--fs-radius-sm);
+  background: rgb(255 255 255 / 0.92);
+}
+
+.empty {
+  margin: 0;
+  font-size: var(--fs-text-sm);
+}
+
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    position: relative;
+    display: flex;
+    gap: var(--fs-space-3);
+    padding-bottom: var(--fs-space-4);
+
+    &:not(:last-child)::before {
+      content: '';
+      position: absolute;
+      left: 5px;
+      top: 14px;
+      bottom: 0;
+      width: 2px;
+      background: var(--fs-border);
+    }
+  }
+}
+
+.dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--fs-primary-soft);
+  border: 2px solid var(--fs-primary);
+}
+
+.entry-head {
+  display: flex;
+  align-items: center;
+  gap: var(--fs-space-2);
+
+  .arrow {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: var(--fs-text-subtle);
+  }
+}
+
+.reason {
+  margin: var(--fs-space-1) 0 0;
+}
+
+.meta {
+  margin: 2px 0 0;
+  color: var(--fs-text-subtle);
+  font-size: var(--fs-text-xs);
+}
+
+.error {
+  color: var(--fs-danger);
+}

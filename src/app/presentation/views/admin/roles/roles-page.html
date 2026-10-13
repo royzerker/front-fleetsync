@@ -1,0 +1,65 @@
+<fs-page-header title="Roles y permisos" subtitle="Define qué puede hacer cada rol. Los cambios aplican sin cerrar sesión.">
+  @if (canEdit()) {
+    <button mat-button type="button" (click)="discard()" [disabled]="changedRoles().length === 0 || saving()">
+      Descartar
+    </button>
+    <button mat-flat-button type="button" (click)="save()" [disabled]="changedRoles().length === 0 || saving()">
+      <mat-icon>save</mat-icon>
+      Guardar cambios
+      @if (changedRoles().length > 0) {
+        ({{ changedRoles().length }})
+      }
+    </button>
+  }
+</fs-page-header>
+
+@if (loading() || saving()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando" />
+}
+
+@if (loadError()) {
+  <p class="error" role="alert">{{ loadError() }}</p>
+} @else if (!loading()) {
+  <div class="fs-table-wrapper">
+    <table class="matrix">
+      <caption class="fs-sr-only">Matriz de permisos por rol</caption>
+      <thead>
+        <tr>
+          <th scope="col" class="permission-col">Permiso</th>
+          @for (role of roles(); track role.id) {
+            <th scope="col" class="role-col">
+              <span class="role-name">{{ role.name }}</span>
+              <span class="role-count fs-numeric">{{ countFor(role) }} permisos</span>
+            </th>
+          }
+        </tr>
+      </thead>
+      @for (group of groups(); track group.module) {
+        <tbody>
+          <tr class="module-row">
+            <th scope="colgroup" [attr.colspan]="roles().length + 1">{{ moduleLabels[group.module] ?? group.module }}</th>
+          </tr>
+          @for (permission of group.permissions; track permission.code) {
+            <tr>
+              <th scope="row" class="permission-col">
+                <span class="permission-name">{{ permission.name }}</span>
+                <code class="permission-code">{{ permission.code }}</code>
+              </th>
+              @for (role of roles(); track role.id) {
+                <td class="role-col">
+                  <mat-checkbox
+                    [checked]="isChecked(role, permission.code)"
+                    [disabled]="!role.editable || !canEdit() || saving()"
+                    (change)="toggle(role, permission.code, $event.checked)"
+                    [matTooltip]="role.editable ? '' : 'El administrador siempre tiene todos los permisos'"
+                    [attr.aria-label]="permission.name + ' para ' + role.name"
+                  />
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      }
+    </table>
+  </div>
+}

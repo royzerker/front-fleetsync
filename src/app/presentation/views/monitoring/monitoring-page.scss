@@ -1,0 +1,224 @@
+:host {
+  display: block;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--fs-space-4);
+  height: calc(100vh - var(--fs-topbar-height) - 150px);
+  min-height: 520px;
+}
+
+.map-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.map {
+  flex: 1;
+  min-height: 320px;
+  z-index: 0;
+}
+
+.legend {
+  position: absolute;
+  left: var(--fs-space-3);
+  bottom: var(--fs-space-5);
+  z-index: 500;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fs-space-2) var(--fs-space-3);
+  max-width: calc(100% - 220px);
+  padding: var(--fs-space-2) var(--fs-space-3);
+  border: 1px solid var(--fs-border);
+  border-radius: var(--fs-radius-sm);
+  background: rgb(255 255 255 / 0.94);
+  font-size: var(--fs-text-xs);
+  color: var(--fs-text-muted);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.swatch--DISPONIBLE { background: var(--fs-success); }
+.swatch--ALQUILADO { background: var(--fs-warning); }
+.swatch--MANTENIMIENTO { background: var(--fs-info); }
+.swatch--FUERA_DE_SERVICIO { background: var(--fs-danger); }
+.swatch--stale { background: var(--fs-text-subtle); opacity: 0.55; }
+
+.fit {
+  position: absolute;
+  right: var(--fs-space-3);
+  bottom: var(--fs-space-5);
+  z-index: 500;
+  background: var(--fs-surface);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--fs-space-4) 0 0;
+}
+
+.counts {
+  display: flex;
+  gap: var(--fs-space-4);
+  padding: 0 var(--fs-space-4) var(--fs-space-3);
+  color: var(--fs-text-muted);
+  font-size: var(--fs-text-sm);
+
+  strong {
+    color: var(--fs-text);
+    font-family: var(--fs-font-heading);
+    font-size: var(--fs-text-lg);
+  }
+
+  .warn strong {
+    color: var(--fs-danger);
+  }
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 var(--fs-space-2);
+  padding: 0 var(--fs-space-4);
+
+  .search {
+    grid-column: 1 / -1;
+  }
+}
+
+.error {
+  margin: 0 var(--fs-space-4) var(--fs-space-2);
+  color: var(--fs-danger);
+  font-size: var(--fs-text-sm);
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border-top: 1px solid var(--fs-border);
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: var(--fs-space-3) var(--fs-space-4);
+  border: 0;
+  border-bottom: 1px solid var(--fs-border);
+  border-left: 3px solid transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    background: var(--fs-surface-muted);
+  }
+
+  &.selected {
+    border-left-color: var(--fs-primary);
+    background: var(--fs-info-soft);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.7;
+  }
+}
+
+.item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fs-space-2);
+}
+
+.plate {
+  font-family: var(--fs-font-heading);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.model,
+.client {
+  color: var(--fs-text-muted);
+  font-size: var(--fs-text-sm);
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--fs-text-subtle);
+  font-size: var(--fs-text-xs);
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.item.stale .meta {
+  color: var(--fs-danger);
+}
+
+.empty {
+  padding: var(--fs-space-6) var(--fs-space-4);
+  text-align: center;
+  color: var(--fs-text-muted);
+  font-size: var(--fs-text-sm);
+}
+
+@media (max-width: 1023.98px) {
+  .layout {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+
+  .map-card {
+    height: 55vh;
+  }
+
+  .side {
+    max-height: none;
+  }
+
+  .list {
+    overflow: visible;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .legend {
+    display: none;
+  }
+
+  .counts {
+    gap: var(--fs-space-3);
+  }
+}

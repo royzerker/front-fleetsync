@@ -1,0 +1,109 @@
+.client {
+  display: flex;
+  align-items: center;
+  gap: var(--fs-space-3);
+  padding: var(--fs-space-2) 0;
+  color: inherit;
+  text-decoration: none;
+
+  &:hover .client-name {
+    color: var(--fs-primary);
+  }
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--fs-surface-muted);
+  border: 1px solid var(--fs-border);
+  color: var(--fs-text-subtle);
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.client-text,
+.contact {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+
+.client-name {
+  font-weight: 600;
+}
+
+.client-meta {
+  color: var(--fs-text-muted);
+  font-size: var(--fs-text-sm);
+}
+
+.doc-type {
+  color: var(--fs-text-muted);
+  font-size: var(--fs-text-sm);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.days {
+  display: block;
+  margin-top: 2px;
+  color: var(--fs-text-muted);
+  font-size: var(--fs-text-xs);
+}
+
+.num {
+  text-align: right;
+}
+
+.overdue {
+  color: var(--fs-danger);
+  font-weight: 600;
+}
+
+.actions-cell {
+  width: 56px;
+  text-align: right;
+}
+
+.muted-row .client-name,
+.muted-row .client-meta {
+  color: var(--fs-text-subtle);
+}
+
+.empty {
+  padding: var(--fs-space-6) var(--fs-space-4);
+  text-align: center;
+  color: var(--fs-text-muted);
+}
+
+.mobile-only {
+  display: none;
+}
+
+@media (max-width: 599.98px) {
+  .mobile-only {
+    display: block;
+  }
+
+  .desktop-only,
+  .mat-column-document,
+  .mat-column-contact,
+  .mat-column-overdueAmount,
+  .mat-column-status {
+    display: none;
+  }
+
+  .avatar {
+    display: none;
+  }
+}

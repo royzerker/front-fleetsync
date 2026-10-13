@@ -1,0 +1,130 @@
+<fs-page-header title="Cumplimiento de SLA" subtitle="Mediciones de los niveles de servicio acordados en los contratos" />
+
+<div class="fs-toolbar">
+  <div class="month-nav" role="group" aria-label="Mes">
+    <button mat-icon-button type="button" (click)="shiftMonth(-1)" aria-label="Mes anterior"><mat-icon>chevron_left</mat-icon></button>
+    <span class="month" aria-live="polite">{{ monthLabel() }}</span>
+    <button mat-icon-button type="button" (click)="shiftMonth(1)" [disabled]="isCurrentMonth()" aria-label="Mes siguiente">
+      <mat-icon>chevron_right</mat-icon>
+    </button>
+  </div>
+  <mat-form-field>
+    <mat-label>Métrica</mat-label>
+    <mat-select [ngModel]="metricCode()" (ngModelChange)="setMetric($event)">
+      <mat-option value="">Todas</mat-option>
+      @for (m of metrics.value() ?? []; track m.id) {
+        <mat-option [value]="m.code">{{ m.name }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Resultado</mat-label>
+    <mat-select [ngModel]="compliance()" (ngModelChange)="setCompliance($event)">
+      <mat-option value="">Todos</mat-option>
+      <mat-option value="true">Cumple</mat-option>
+      <mat-option value="false">Incumple</mat-option>
+    </mat-select>
+  </mat-form-field>
+</div>
+
+<section class="kpis" aria-label="Indicadores del mes">
+  @if (summary.hasValue()) {
+    @let s = summary.value();
+    <div class="kpi fs-card">
+      <span class="kpi-label">Cumplimiento</span>
+      <span class="kpi-value fs-numeric">{{ s.complianceRate === null ? '—' : s.complianceRate + ' %' }}</span>
+      @if (s.complianceRate !== null) {
+        <span class="meter" aria-hidden="true"><span [style.width.%]="s.complianceRate"></span></span>
+      }
+      <span class="kpi-note fs-numeric">{{ s.compliant }} de {{ s.total }} mediciones conformes</span>
+    </div>
+    <div class="kpi fs-card">
+      <span class="kpi-label">Incumplimientos</span>
+      <span class="kpi-value fs-numeric" [class.danger]="s.nonCompliant > 0">{{ s.nonCompliant }}</span>
+      <span class="kpi-note">Cada uno genera una alerta</span>
+    </div>
+    <div class="kpi fs-card">
+      <span class="kpi-label">Penalidades por descontar</span>
+      <span class="kpi-value fs-numeric" [class.danger]="s.pendingPenalties > 0">{{ s.pendingPenalties | penCurrency }}</span>
+      <span class="kpi-note">Se aplican en la siguiente factura</span>
+    </div>
+    <div class="kpi fs-card">
+      <span class="kpi-label">Descontado</span>
+      <span class="kpi-value fs-numeric">{{ s.appliedPenalties | penCurrency }}</span>
+      <span class="kpi-note">Líneas de descuento ya facturadas</span>
+    </div>
+  }
+</section>
+
+<div class="fs-table-wrapper fs-table-responsive">
+  @if (result.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Cargando mediciones" />
+  }
+  <table mat-table [dataSource]="rows()">
+    <ng-container matColumnDef="measurement">
+      <th mat-header-cell *matHeaderCellDef>Medición</th>
+      <td mat-cell *matCellDef="let r">
+        <span class="strong">{{ r.metricName }}</span>
+        <a class="sub link fs-numeric" [routerLink]="['/contratos', r.contractId]" (click)="$event.stopPropagation()">
+          {{ r.contractNumber }} · {{ r.vehiclePlate }}
+        </a>
+        <span class="sub mobile-only">{{ r.clientName }} · {{ r.periodStart | limaDate }} – {{ r.periodEnd | limaDate }}</span>
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="client">
+      <th mat-header-cell *matHeaderCellDef>Cliente</th>
+      <td mat-cell *matCellDef="let r">{{ r.clientName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="period">
+      <th mat-header-cell *matHeaderCellDef>Periodo</th>
+      <td mat-cell *matCellDef="let r" class="fs-numeric nowrap">
+        {{ r.periodStart | limaDate }} – {{ r.periodEnd | limaDate }}
+        @if (r.manual) {
+          <span class="sub">Manual</span>
+        }
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="value">
+      <th mat-header-cell *matHeaderCellDef class="num">Medido</th>
+      <td mat-cell *matCellDef="let r" class="num fs-numeric nowrap">
+        <span class="strong" [class.breach]="!r.compliant">{{ measure(r) }}</span>
+        <span class="sub">acuerdo {{ threshold(r) }}</span>
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Resultado</th>
+      <td mat-cell *matCellDef="let r"><fs-status-badge [status]="r.compliant ? 'CUMPLE' : 'INCUMPLE'" /></td>
+    </ng-container>
+    <ng-container matColumnDef="penalty">
+      <th mat-header-cell *matHeaderCellDef class="num">Penalidad</th>
+      <td mat-cell *matCellDef="let r" class="num fs-numeric nowrap">
+        @if (r.penaltyAmount === null) {
+          <span class="muted">—</span>
+        } @else {
+          <span [class.breach]="r.penaltyStatus === 'PENDIENTE'">−{{ r.penaltyAmount | penCurrency }}</span>
+          <span class="sub">{{ r.penaltyStatus === 'APLICADA' ? 'En ' + r.penaltyInvoiceNumber : 'Por descontar' }}</span>
+        }
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns" class="clickable" (click)="open(row)"></tr>
+    <tr class="mat-row" *matNoDataRow>
+      <td class="empty" [attr.colspan]="columns.length">
+        @if (loadError()) {
+          {{ loadError() }}
+        } @else if (!result.isLoading()) {
+          Sin mediciones en {{ monthLabel().toLowerCase() }}. Los SLA automáticos se miden cada día al cerrar su periodo.
+        }
+      </td>
+    </tr>
+  </table>
+  <mat-paginator
+    [length]="total()"
+    [pageIndex]="pageIndex()"
+    [pageSize]="pageSize()"
+    [pageSizeOptions]="[10, 20, 50, 100]"
+    (page)="onPage($event)"
+    aria-label="Paginación de mediciones"
+  />
+</div>

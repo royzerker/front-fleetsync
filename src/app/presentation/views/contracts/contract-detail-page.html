@@ -1,0 +1,169 @@
+@if (contract.isLoading() && !contract.hasValue()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando contrato" />
+}
+
+@if (loadError()) {
+  <p class="error" role="alert">{{ loadError() }}</p>
+  <a mat-button routerLink="/contratos"><mat-icon>arrow_back</mat-icon>Volver a alquileres</a>
+}
+
+@if (contract.hasValue()) {
+  @let c = contract.value();
+  <a class="back" routerLink="/contratos"><mat-icon aria-hidden="true">arrow_back</mat-icon>Alquileres</a>
+  <fs-page-header [title]="'Contrato ' + c.contractNumber" [subtitle]="c.vehicleName + ' ' + c.plate + ' · ' + c.clientName">
+    <button mat-stroked-button type="button" (click)="downloadPdf(c)" [disabled]="downloading()">
+      <mat-icon>picture_as_pdf</mat-icon>PDF
+    </button>
+    @if (isPendingReview(c)) {
+      <button mat-stroked-button type="button" *fsHasPermission="'contract.approve'" (click)="reject(c)">
+        <mat-icon>close</mat-icon>Rechazar
+      </button>
+      <button mat-flat-button type="button" *fsHasPermission="'contract.approve'" (click)="approve(c)">
+        <mat-icon>check</mat-icon>Aprobar
+      </button>
+    }
+    @if (c.status === 'PENDIENTE' && c.approved) {
+      <button mat-stroked-button type="button" *fsHasPermission="'contract.cancel'" (click)="cancelPending(c)">
+        <mat-icon>block</mat-icon>Cancelar
+      </button>
+      <button mat-flat-button type="button" *fsHasPermission="'contract.deliver'" (click)="deliver(c)">
+        <mat-icon>key</mat-icon>Entregar vehículo
+      </button>
+    }
+    @if (isRunning(c)) {
+      @if (c.status === 'ACTIVO') {
+        <button mat-stroked-button type="button" *fsHasPermission="'contract.cancel'" (click)="receive(c, 'terminate')">
+          <mat-icon>block</mat-icon>Terminar anticipadamente
+        </button>
+      }
+      <button mat-flat-button type="button" *fsHasPermission="'contract.return'" (click)="receive(c, 'return')">
+        <mat-icon>assignment_return</mat-icon>Recibir vehículo
+      </button>
+    }
+  </fs-page-header>
+
+  @if (c.status === 'VENCIDO') {
+    <div class="notice danger" role="status">
+      <mat-icon aria-hidden="true">schedule</mat-icon>
+      <span>El vehículo debía devolverse el {{ c.endDate | limaDate }}. Cada día de retraso se cobra como penalidad.</span>
+    </div>
+  }
+  @if (c.status === 'CANCELADO' && c.cancellationReason) {
+    <div class="notice" role="status">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      <span>Cancelado el {{ c.cancelledAt | limaDate }}: {{ c.cancellationReason }}</span>
+    </div>
+  }
+
+  <section class="summary fs-card" aria-label="Resumen del contrato">
+    <div class="stat">
+      <span class="stat-label">Estado</span>
+      <fs-status-badge [status]="badge(c)" [label]="label(c)" />
+    </div>
+    <div class="stat">
+      <span class="stat-label">Periodo</span>
+      <span class="stat-value small fs-numeric">{{ c.startDate | limaDate }} – {{ c.endDate | limaDate }}</span>
+      <span class="stat-note">{{ c.days }} días{{ c.daysRemaining !== null ? ' · ' + (c.daysRemaining >= 0 ? c.daysRemaining + ' restantes' : -c.daysRemaining + ' de retraso') : '' }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Monto del contrato</span>
+      <span class="stat-value fs-numeric">{{ c.totalAmount | penCurrency }}</span>
+      <span class="stat-note fs-numeric">{{ c.dailyRate | penCurrency }} / día</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Facturado</span>
+      <span class="stat-value fs-numeric">{{ c.invoicedAmount | penCurrency }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Saldo pendiente</span>
+      <span class="stat-value fs-numeric" [class.due]="c.balanceDue > 0">{{ c.balanceDue | penCurrency }}</span>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="panel fs-card">
+      <h2>Condiciones</h2>
+      <dl>
+        <dt>Cliente</dt><dd>{{ c.clientName }} <span class="muted">{{ c.clientDocument }}</span></dd>
+        <dt>Vehículo</dt><dd>{{ c.vehicleName }} <span class="muted">{{ c.plate }}</span></dd>
+        <dt>Facturación</dt><dd>{{ frequencyLabels[c.billingFrequency] }}</dd>
+        <dt>Garantía</dt><dd class="fs-numeric">{{ c.depositAmount | penCurrency }}</dd>
+        <dt>Kilometraje</dt>
+        <dd>{{ c.mileageLimitKm ? c.mileageLimitKm + ' km · ' + ((c.extraKmRate ?? 0) | penCurrency) + ' por km extra' : 'Sin límite' }}</dd>
+        <dt>Creado por</dt><dd>{{ c.createdByName ?? '—' }} · {{ c.createdAt | limaDate }}</dd>
+        <dt>Aprobado por</dt><dd>{{ c.approvedByName ? c.approvedByName + ' · ' + (c.approvedAt | limaDate) : 'Pendiente de aprobación' }}</dd>
+        @if (c.notes) {
+          <dt>Notas</dt><dd>{{ c.notes }}</dd>
+        }
+      </dl>
+    </section>
+
+    <section class="panel fs-card">
+      <h2>Actas</h2>
+      @for (inspection of c.inspections; track inspection.id) {
+        <div class="inspection">
+          <p class="inspection-head">
+            <strong>{{ inspection.inspectionType === 'ENTREGA' ? 'Entrega' : 'Devolución' }}</strong>
+            <span class="muted fs-numeric">{{ inspection.inspectedAt | limaDate: 'datetime' }} · {{ inspection.inspectedByName }}</span>
+          </p>
+          <dl>
+            <dt>Kilometraje</dt><dd class="fs-numeric">{{ inspection.mileageKm }} km</dd>
+            <dt>Combustible</dt><dd class="fs-numeric">{{ inspection.fuelLevelPct }} %</dd>
+            <dt>Exterior</dt><dd>{{ inspection.exteriorCondition ?? '—' }}</dd>
+            <dt>Interior</dt><dd>{{ inspection.interiorCondition ?? '—' }}</dd>
+            <dt>Daños</dt><dd>{{ inspection.damagesFound ? (inspection.damagesDescription ?? 'Sí') : 'Ninguno' }}</dd>
+          </dl>
+        </div>
+      } @empty {
+        <p class="muted">El vehículo aún no se entrega.</p>
+      }
+    </section>
+  </div>
+
+  @if (canSeeSla()) {
+    <section class="panel fs-card sla-panel">
+      <fs-contract-slas [contract]="c" />
+    </section>
+  }
+
+  @if (invoices.hasValue()) {
+    <section class="panel fs-card">
+      <h2>Facturas</h2>
+      <div class="fs-table-wrapper flat">
+        <table mat-table [dataSource]="invoices.value()">
+          <ng-container matColumnDef="invoiceNumber">
+            <th mat-header-cell *matHeaderCellDef>Comprobante</th>
+            <td mat-cell *matCellDef="let i">
+              <a class="link fs-numeric" [routerLink]="['/facturacion/facturas', i.id]">{{ i.invoiceNumber }}</a>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="issueDate">
+            <th mat-header-cell *matHeaderCellDef>Emisión</th>
+            <td mat-cell *matCellDef="let i" class="fs-numeric">{{ i.issueDate | limaDate }}</td>
+          </ng-container>
+          <ng-container matColumnDef="dueDate">
+            <th mat-header-cell *matHeaderCellDef>Vencimiento</th>
+            <td mat-cell *matCellDef="let i" class="fs-numeric">{{ i.dueDate | limaDate }}</td>
+          </ng-container>
+          <ng-container matColumnDef="totalAmount">
+            <th mat-header-cell *matHeaderCellDef class="num">Total</th>
+            <td mat-cell *matCellDef="let i" class="num fs-numeric">{{ i.totalAmount | penCurrency }}</td>
+          </ng-container>
+          <ng-container matColumnDef="balanceDue">
+            <th mat-header-cell *matHeaderCellDef class="num">Saldo</th>
+            <td mat-cell *matCellDef="let i" class="num fs-numeric" [class.due]="i.balanceDue > 0">{{ i.balanceDue | penCurrency }}</td>
+          </ng-container>
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>Estado</th>
+            <td mat-cell *matCellDef="let i"><fs-status-badge [status]="i.status" /></td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="invoiceColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: invoiceColumns"></tr>
+          <tr class="mat-row" *matNoDataRow>
+            <td class="empty" [attr.colspan]="invoiceColumns.length">La primera factura se emite al entregar el vehículo.</td>
+          </tr>
+        </table>
+      </div>
+    </section>
+  }
+}

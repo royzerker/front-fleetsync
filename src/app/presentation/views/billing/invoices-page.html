@@ -1,0 +1,122 @@
+<fs-page-header title="Facturación" subtitle="Comprobantes emitidos y cuentas por cobrar">
+  <a mat-flat-button routerLink="/facturacion/pagos/nuevo" *fsHasPermission="'payment.create'">
+    <mat-icon>payments</mat-icon>
+    Registrar pago
+  </a>
+</fs-page-header>
+
+<section class="kpis" aria-label="Totales del filtro">
+  @if (totals.hasValue()) {
+    @let t = totals.value();
+    <div class="kpi fs-card">
+      <span class="kpi-label">Facturado</span>
+      <span class="kpi-value fs-numeric">{{ t.billed | penCurrency }}</span>
+      <span class="kpi-note fs-numeric">{{ t.count }} comprobantes</span>
+    </div>
+    <div class="kpi fs-card">
+      <span class="kpi-label">Cobrado</span>
+      <span class="kpi-value fs-numeric success">{{ t.collected | penCurrency }}</span>
+    </div>
+    <div class="kpi fs-card">
+      <span class="kpi-label">Por cobrar</span>
+      <span class="kpi-value fs-numeric">{{ t.balance | penCurrency }}</span>
+    </div>
+    <div class="kpi fs-card">
+      <span class="kpi-label">Vencido</span>
+      <span class="kpi-value fs-numeric" [class.danger]="t.overdueBalance > 0">{{ t.overdueBalance | penCurrency }}</span>
+    </div>
+  }
+</section>
+
+<div class="fs-toolbar">
+  <mat-form-field class="fs-grow">
+    <mat-label>Buscar</mat-label>
+    <mat-icon matPrefix>search</mat-icon>
+    <input matInput [ngModel]="search()" (ngModelChange)="search.set($event); reset()" placeholder="N° de comprobante, contrato o cliente" />
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Estado</mat-label>
+    <mat-select [ngModel]="status()" (ngModelChange)="status.set($event); reset()">
+      <mat-option value="">Todos</mat-option>
+      @for (code of statuses; track code) {
+        <mat-option [value]="code">{{ statusLabels[code] }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-button-toggle-group [value]="scope()" (change)="scope.set($event.value); reset()" aria-label="Alcance" hideSingleSelectionIndicator>
+    <mat-button-toggle value="all">Todas</mat-button-toggle>
+    <mat-button-toggle value="balance">Con saldo</mat-button-toggle>
+    <mat-button-toggle value="overdue">Vencidas</mat-button-toggle>
+  </mat-button-toggle-group>
+</div>
+
+<div class="fs-table-wrapper fs-table-responsive">
+  @if (result.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Cargando facturas" />
+  }
+  <table mat-table [dataSource]="rows()">
+    <ng-container matColumnDef="invoiceNumber">
+      <th mat-header-cell *matHeaderCellDef>Comprobante</th>
+      <td mat-cell *matCellDef="let i">
+        <a class="number fs-numeric" [routerLink]="['/facturacion/facturas', i.id]">{{ i.invoiceNumber }}</a>
+        <span class="sub fs-numeric">{{ i.contractNumber }}</span>
+        <span class="sub mobile-only">{{ i.clientName }}</span>
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="client">
+      <th mat-header-cell *matHeaderCellDef>Cliente</th>
+      <td mat-cell *matCellDef="let i">{{ i.clientName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="issueDate">
+      <th mat-header-cell *matHeaderCellDef>Emisión</th>
+      <td mat-cell *matCellDef="let i" class="fs-numeric nowrap">{{ i.issueDate | limaDate }}</td>
+    </ng-container>
+    <ng-container matColumnDef="dueDate">
+      <th mat-header-cell *matHeaderCellDef>Vencimiento</th>
+      <td mat-cell *matCellDef="let i" class="fs-numeric nowrap">
+        {{ i.dueDate | limaDate }}
+        @if (i.daysOverdue > 0) {
+          <span class="sub overdue">{{ i.daysOverdue }} {{ i.daysOverdue === 1 ? 'día' : 'días' }} de atraso</span>
+        }
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="totalAmount">
+      <th mat-header-cell *matHeaderCellDef class="num">Total</th>
+      <td mat-cell *matCellDef="let i" class="num fs-numeric">{{ i.totalAmount | penCurrency }}</td>
+    </ng-container>
+    <ng-container matColumnDef="paidAmount">
+      <th mat-header-cell *matHeaderCellDef class="num">Pagado</th>
+      <td mat-cell *matCellDef="let i" class="num fs-numeric">{{ i.paidAmount | penCurrency }}</td>
+    </ng-container>
+    <ng-container matColumnDef="balanceDue">
+      <th mat-header-cell *matHeaderCellDef class="num">Saldo</th>
+      <td mat-cell *matCellDef="let i" class="num fs-numeric strong" [class.overdue]="i.daysOverdue > 0">
+        {{ i.status === 'ANULADA' ? '—' : (i.balanceDue | penCurrency) }}
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Estado</th>
+      <td mat-cell *matCellDef="let i"><fs-status-badge [status]="i.status" /></td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns" class="clickable" [class.voided]="row.status === 'ANULADA'" (click)="open(row)"></tr>
+    <tr class="mat-row" *matNoDataRow>
+      <td class="empty" [attr.colspan]="columns.length">
+        @if (loadError()) {
+          {{ loadError() }}
+        } @else if (!result.isLoading()) {
+          No hay comprobantes que coincidan con los filtros.
+        }
+      </td>
+    </tr>
+  </table>
+  <mat-paginator
+    [length]="total()"
+    [pageIndex]="pageIndex()"
+    [pageSize]="pageSize()"
+    [pageSizeOptions]="[10, 20, 50, 100]"
+    (page)="onPage($event)"
+    aria-label="Paginación de facturas"
+  />
+</div>

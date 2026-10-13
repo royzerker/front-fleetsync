@@ -1,0 +1,149 @@
+<a class="back" routerLink="/contratos"><mat-icon aria-hidden="true">arrow_back</mat-icon>Alquileres</a>
+<fs-page-header title="Nuevo contrato" subtitle="Atención presencial: el contrato queda aprobado y listo para entregar" />
+
+<mat-stepper linear #stepper class="fs-card stepper" [orientation]="'horizontal'">
+
+  <mat-step [completed]="!!client()" label="Cliente">
+    <mat-form-field class="search">
+      <mat-label>Buscar cliente</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
+      <input matInput [ngModel]="clientSearch()" (ngModelChange)="clientSearch.set($event)" placeholder="Nombre o documento" />
+    </mat-form-field>
+    @if (clientResults.isLoading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Buscando clientes" />
+    }
+    <ul class="options" role="listbox" aria-label="Clientes">
+      @for (c of clientResults.value()?.content ?? []; track c.id) {
+        <li>
+          <button type="button" class="option" role="option" [attr.aria-selected]="client()?.id === c.id"
+                  [class.selected]="client()?.id === c.id" (click)="selectClient(c)">
+            <span class="option-main">
+              <strong>{{ c.fullName }}</strong>
+              <span class="muted fs-numeric">{{ c.documentType }} {{ c.documentNumber }}</span>
+            </span>
+            <fs-status-badge [status]="c.paymentStatus" />
+          </button>
+        </li>
+      } @empty {
+        @if (!clientResults.isLoading()) {
+          <li class="empty">No hay clientes activos que coincidan. <a routerLink="/clientes">Registrar cliente</a></li>
+        }
+      }
+    </ul>
+    @if (client()?.paymentStatus === 'MOROSO') {
+      <p class="warn" role="alert">Este cliente tiene deuda vencida: el sistema no permitirá crear el contrato.</p>
+    }
+    <div class="actions">
+      <button mat-flat-button matStepperNext type="button" [disabled]="!client()">Continuar</button>
+    </div>
+  </mat-step>
+
+  <mat-step [completed]="!!vehicle()" label="Vehículo">
+    <mat-form-field class="search">
+      <mat-label>Buscar vehículo disponible</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
+      <input matInput [ngModel]="vehicleSearch()" (ngModelChange)="vehicleSearch.set($event)" placeholder="Placa, marca o modelo" />
+    </mat-form-field>
+    @if (vehicleResults.isLoading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Buscando vehículos" />
+    }
+    <ul class="options grid" role="listbox" aria-label="Vehículos disponibles">
+      @for (v of vehicleResults.value()?.content ?? []; track v.id) {
+        <li>
+          <button type="button" class="option vehicle" role="option" [attr.aria-selected]="vehicle()?.id === v.id"
+                  [class.selected]="vehicle()?.id === v.id" (click)="selectVehicle(v)">
+            <span class="option-main">
+              <strong>{{ v.brandName }} {{ v.modelName }} {{ v.manufactureYear }}</strong>
+              <span class="muted">{{ v.plate }} · {{ v.categoryName }}</span>
+            </span>
+            <span class="rate fs-numeric">{{ v.dailyRate | penCurrency }}<small>/día</small></span>
+          </button>
+        </li>
+      } @empty {
+        @if (!vehicleResults.isLoading()) {
+          <li class="empty">No hay vehículos disponibles que coincidan.</li>
+        }
+      }
+    </ul>
+    <div class="actions">
+      <button mat-button matStepperPrevious type="button">Atrás</button>
+      <button mat-flat-button matStepperNext type="button" [disabled]="!vehicle()">Continuar</button>
+    </div>
+  </mat-step>
+
+  <mat-step [stepControl]="terms" label="Fechas y condiciones">
+    <form [formGroup]="terms" class="terms">
+      <div class="fs-form-grid">
+        <mat-form-field>
+          <mat-label>Inicio</mat-label>
+          <input matInput [matDatepicker]="start" formControlName="startDate" [min]="today" />
+          <mat-datepicker-toggle matIconSuffix [for]="start" />
+          <mat-datepicker #start />
+          <mat-error>Completa la fecha de inicio</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Fin</mat-label>
+          <input matInput [matDatepicker]="end" formControlName="endDate" [min]="terms.controls.startDate.value || today" />
+          <mat-datepicker-toggle matIconSuffix [for]="end" />
+          <mat-datepicker #end />
+          <mat-error>Completa la fecha de fin</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Facturación</mat-label>
+          <mat-select formControlName="billingFrequency" placeholder="Automática">
+            <mat-option [value]="null">Automática (única hasta 30 días)</mat-option>
+            @for (option of frequencies; track option) {
+              <mat-option [value]="option">{{ frequencyLabels[option] }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Garantía (S/)</mat-label>
+          <input matInput type="number" min="0" step="0.01" formControlName="depositAmount" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Límite de kilometraje</mat-label>
+          <input matInput type="number" min="1" formControlName="mileageLimitKm" placeholder="Sin límite" />
+          <span matTextSuffix>km</span>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Tarifa por km extra (S/)</mat-label>
+          <input matInput type="number" min="0" step="0.01" formControlName="extraKmRate" />
+        </mat-form-field>
+        <mat-form-field class="fs-full">
+          <mat-label>Notas</mat-label>
+          <textarea matInput rows="2" formControlName="notes" maxlength="500"></textarea>
+        </mat-form-field>
+      </div>
+      @if (quoteError()) {
+        <p class="warn" role="alert">{{ quoteError() }}</p>
+      }
+    </form>
+    <div class="actions">
+      <button mat-button matStepperPrevious type="button">Atrás</button>
+      <button mat-flat-button matStepperNext type="button" [disabled]="!quote()">Ver resumen</button>
+    </div>
+  </mat-step>
+
+  <mat-step label="Resumen">
+    @if (quote(); as q) {
+      <dl class="review">
+        <dt>Cliente</dt><dd>{{ client()?.fullName }} <span class="muted">{{ client()?.documentType }} {{ client()?.documentNumber }}</span></dd>
+        <dt>Vehículo</dt><dd>{{ vehicle()?.brandName }} {{ vehicle()?.modelName }} <span class="muted">{{ vehicle()?.plate }}</span></dd>
+        <dt>Periodo</dt><dd class="fs-numeric">{{ q.startDate | limaDate }} – {{ q.endDate | limaDate }} ({{ q.days }} días)</dd>
+        <dt>Tarifa</dt><dd class="fs-numeric">{{ q.dailyRate | penCurrency }} por día, IGV incluido</dd>
+        <dt>Facturación</dt><dd>{{ frequencyLabels[frequency()] }}</dd>
+        <dt>Total</dt><dd class="total fs-numeric">{{ q.totalAmount | penCurrency }}</dd>
+      </dl>
+    }
+    @if (errorMessage()) {
+      <p class="warn" role="alert">{{ errorMessage() }}</p>
+    }
+    <div class="actions">
+      <button mat-button matStepperPrevious type="button">Atrás</button>
+      <button mat-flat-button type="button" (click)="create()" [disabled]="saving() || !quote()">
+        @if (saving()) { <mat-spinner diameter="18" /> } @else { Crear contrato }
+      </button>
+    </div>
+  </mat-step>
+</mat-stepper>

@@ -1,0 +1,156 @@
+@if (vehicle.isLoading() && !vehicle.hasValue()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando vehículo" />
+}
+
+@if (loadError()) {
+  <p class="error" role="alert">{{ loadError() }}</p>
+  <a mat-button routerLink="/flota/vehiculos"><mat-icon>arrow_back</mat-icon>Volver a vehículos</a>
+}
+
+@if (vehicle.hasValue()) {
+  @let v = vehicle.value();
+  <a class="back" routerLink="/flota/vehiculos"><mat-icon aria-hidden="true">arrow_back</mat-icon>Vehículos</a>
+  <fs-page-header [title]="v.brandName + ' ' + v.modelName + ' ' + v.manufactureYear" [subtitle]="'Placa ' + v.plate + ' · ' + v.categoryName">
+    @if (canChangeStatus(v)) {
+      <button mat-stroked-button type="button" *fsHasPermission="'vehicle.change_status'" (click)="changeStatus(v)">
+        <mat-icon>swap_horiz</mat-icon>Cambiar estado
+      </button>
+    }
+    <a mat-flat-button [routerLink]="['/flota/vehiculos', v.id, 'editar']" *fsHasPermission="'vehicle.update'">
+      <mat-icon>edit</mat-icon>Editar
+    </a>
+  </fs-page-header>
+
+  <section class="summary fs-card" aria-label="Resumen">
+    <div class="stat">
+      <span class="stat-label">Estado</span>
+      @if (v.active) {
+        <fs-status-badge [status]="v.status" />
+      } @else {
+        <fs-status-badge status="INACTIVO" label="Dado de baja" />
+      }
+    </div>
+    <div class="stat">
+      <span class="stat-label">Tarifa diaria</span>
+      <span class="stat-value fs-numeric">{{ v.dailyRate | penCurrency }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Kilometraje</span>
+      <span class="stat-value fs-numeric">{{ v.mileageKm | number }} km</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Última ubicación</span>
+      <span class="stat-value small">{{ v.lastLocationAt ? (v.lastLocationAt | limaDate: 'datetime') : 'Sin reporte GPS' }}</span>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="panel fs-card">
+      <h2>Datos del vehículo</h2>
+      <dl>
+        <dt>Combustible</dt><dd>{{ fuelLabels[v.fuelType] }}</dd>
+        <dt>Transmisión</dt><dd>{{ transmissionLabels[v.transmission] }}</dd>
+        <dt>Asientos</dt><dd>{{ v.seats }}</dd>
+        <dt>Color</dt><dd>{{ v.color ?? '—' }}</dd>
+        <dt>VIN</dt><dd class="mono">{{ v.vin ?? '—' }}</dd>
+        <dt>GPS</dt><dd class="mono">{{ v.gpsDeviceId ?? 'Sin dispositivo' }}</dd>
+      </dl>
+    </section>
+
+    <section class="panel fs-card">
+      <h2>Documentos</h2>
+      @if (v.documentAlert === 'EXPIRED') {
+        <p class="doc-alert danger" role="status"><mat-icon aria-hidden="true">error</mat-icon>Hay documentos vencidos: el vehículo no aparece en el catálogo de alquiler.</p>
+      } @else if (v.documentAlert === 'EXPIRING') {
+        <p class="doc-alert warning" role="status"><mat-icon aria-hidden="true">schedule</mat-icon>Hay documentos por vencer pronto.</p>
+      }
+      <dl>
+        <dt>SOAT</dt><dd class="fs-numeric">{{ v.soatExpiry ? (v.soatExpiry | limaDate) : 'Sin registrar' }}</dd>
+        <dt>Revisión técnica</dt><dd class="fs-numeric">{{ v.technicalReviewExpiry ? (v.technicalReviewExpiry | limaDate) : 'Sin registrar' }}</dd>
+        <dt>Seguro</dt>
+        <dd class="fs-numeric">
+          {{ v.insurancePolicy ?? 'Sin póliza' }}
+          @if (v.insuranceExpiry) {
+            · vence {{ v.insuranceExpiry | limaDate }}
+          }
+        </dd>
+      </dl>
+    </section>
+  </div>
+
+  <section class="panel fs-card">
+    <div class="panel-head">
+      <h2>Fotos</h2>
+      @if (canEditImages()) {
+        <button mat-stroked-button type="button" (click)="fileInput.click()" [disabled]="uploading() || images().length >= 10">
+          <mat-icon>add_photo_alternate</mat-icon>{{ uploading() ? 'Subiendo…' : 'Agregar foto' }}
+        </button>
+        <input #fileInput type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onFileSelected($event)" />
+      }
+    </div>
+    @if (images().length === 0) {
+      <p class="fs-muted empty">Sin fotos. La foto principal se muestra en el catálogo de alquiler.</p>
+    } @else {
+      <ul class="gallery">
+        @for (image of images(); track image.id) {
+          <li class="photo" [class.primary]="image.primary">
+            <img [src]="image.url" [alt]="'Foto de ' + v.plate" loading="lazy" />
+            @if (image.primary) {
+              <span class="primary-tag">Principal</span>
+            }
+            @if (canEditImages()) {
+              <div class="photo-actions">
+                @if (!image.primary) {
+                  <button mat-icon-button type="button" (click)="setPrimary(image)" matTooltip="Usar como principal" aria-label="Usar como foto principal">
+                    <mat-icon>star</mat-icon>
+                  </button>
+                }
+                <button mat-icon-button type="button" (click)="deleteImage(image)" matTooltip="Eliminar" aria-label="Eliminar foto">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  @if (canSeeRoute() && v.gpsDeviceId) {
+    <section class="panel fs-card">
+      <fs-vehicle-route [vehicleId]="v.id" />
+    </section>
+  }
+
+  @if (canSeeMaintenance()) {
+    <section class="panel fs-card">
+      <fs-vehicle-maintenance [vehicleId]="v.id" (changed)="refresh()" />
+    </section>
+  }
+
+  <section class="panel fs-card">
+    <h2>Historial de estados</h2>
+    @if (history.hasValue()) {
+      <ol class="timeline">
+        @for (entry of history.value().content; track entry.id) {
+          <li>
+            <span class="dot" aria-hidden="true"></span>
+            <div class="entry">
+              <div class="entry-head">
+                @if (entry.previousStatus) {
+                  <fs-status-badge [status]="entry.previousStatus" />
+                  <mat-icon class="arrow" aria-label="pasó a">arrow_forward</mat-icon>
+                }
+                <fs-status-badge [status]="entry.newStatus" />
+              </div>
+              @if (entry.reason) {
+                <p class="reason">{{ entry.reason }}</p>
+              }
+              <p class="meta fs-numeric">{{ entry.changedBy ?? 'Sistema' }} · {{ entry.changedAt | limaDate: 'datetime' }}</p>
+            </div>
+          </li>
+        }
+      </ol>
+    }
+  </section>
+}

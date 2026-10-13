@@ -1,0 +1,113 @@
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--fs-space-3);
+  margin-bottom: var(--fs-space-4);
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fs-space-1);
+  padding: var(--fs-space-4);
+}
+
+.kpi-label {
+  color: var(--fs-text-muted);
+  font-size: var(--fs-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.kpi-value {
+  font-family: var(--fs-font-heading);
+  font-size: var(--fs-text-xl);
+  font-weight: 600;
+
+  &.success {
+    color: var(--fs-success);
+  }
+
+  &.danger {
+    color: var(--fs-danger);
+  }
+}
+
+.kpi-note {
+  color: var(--fs-text-muted);
+  font-size: var(--fs-text-xs);
+}
+
+.number {
+  color: var(--fs-text);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--fs-primary);
+  }
+}
+
+.sub {
+  display: block;
+  color: var(--fs-text-muted);
+  font-size: var(--fs-text-xs);
+}
+
+.overdue {
+  color: var(--fs-danger);
+}
+
+.strong {
+  font-weight: 600;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.num {
+  text-align: right;
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+.voided td {
+  color: var(--fs-text-subtle);
+}
+
+.voided .number,
+.voided .strike {
+  text-decoration: line-through;
+}
+
+.empty {
+  padding: var(--fs-space-6) var(--fs-space-4);
+  text-align: center;
+  color: var(--fs-text-muted);
+}
+
+.mobile-only {
+  display: none;
+}
+
+@media (max-width: 599.98px) {
+  .mobile-only {
+    display: block;
+  }
+
+  .mat-column-client,
+  .mat-column-issueDate,
+  .mat-column-paidAmount,
+  .mat-column-totalAmount,
+  .mat-column-registeredBy,
+  .mat-column-method {
+    display: none;
+  }
+
+  .kpis {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
