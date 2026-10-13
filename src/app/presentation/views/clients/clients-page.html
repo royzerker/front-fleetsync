@@ -1,0 +1,161 @@
+<fs-page-header title="Clientes" subtitle="Datos de contacto, estado de pago y deuda vencida">
+  <button mat-flat-button type="button" *fsHasPermission="'client.create'" (click)="create()">
+    <mat-icon>person_add</mat-icon>
+    Nuevo cliente
+  </button>
+</fs-page-header>
+
+<div class="fs-toolbar">
+  <mat-form-field class="fs-grow">
+    <mat-label>Buscar</mat-label>
+    <mat-icon matPrefix>search</mat-icon>
+    <input matInput [ngModel]="search()" (ngModelChange)="onSearch($event)" placeholder="Nombre o número de documento" />
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Estado de pago</mat-label>
+    <mat-select [ngModel]="paymentStatus()" (ngModelChange)="paymentStatus.set($event); resetPage()">
+      <mat-option value="">Todos</mat-option>
+      @for (code of paymentStatuses; track code) {
+        <mat-option [value]="code">{{ paymentLabels[code] }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Estado</mat-label>
+    <mat-select [ngModel]="status()" (ngModelChange)="status.set($event); resetPage()">
+      <mat-option value="">Activos y bloqueados</mat-option>
+      @for (code of statuses; track code) {
+        <mat-option [value]="code">{{ statusLabels[code] }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Tipo</mat-label>
+    <mat-select [ngModel]="clientType()" (ngModelChange)="clientType.set($event); resetPage()">
+      <mat-option value="">Todos</mat-option>
+      @for (code of types; track code) {
+        <mat-option [value]="code">{{ typeLabels[code] }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</div>
+
+<div class="fs-table-wrapper fs-table-responsive">
+  @if (result.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Cargando clientes" />
+  }
+  <table mat-table [dataSource]="rows()" matSort matSortActive="fullName" matSortDirection="asc" (matSortChange)="onSort($event)">
+    <ng-container matColumnDef="fullName">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Cliente</th>
+      <td mat-cell *matCellDef="let client">
+        <a class="client" [routerLink]="['/clientes', client.id]">
+          <span class="avatar" aria-hidden="true">
+            <mat-icon>{{ client.clientType === 'EMPRESA' ? 'domain' : 'person' }}</mat-icon>
+          </span>
+          <span class="client-text">
+            <span class="client-name">{{ client.fullName }}</span>
+            <span class="client-meta desktop-only">
+              {{ typeLabels[client.clientType] }}{{ client.hasAccount ? ' · con cuenta web' : '' }}
+            </span>
+            <span class="client-meta mobile-only fs-numeric">
+              {{ client.documentType }} {{ client.documentNumber }}{{ client.status !== 'ACTIVO' ? ' · ' + statusLabels[client.status] : '' }}
+            </span>
+          </span>
+        </a>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="document">
+      <th mat-header-cell *matHeaderCellDef>Documento</th>
+      <td mat-cell *matCellDef="let client" class="fs-numeric nowrap">
+        <span class="doc-type">{{ client.documentType }}</span> {{ client.documentNumber }}
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="contact">
+      <th mat-header-cell *matHeaderCellDef>Contacto</th>
+      <td mat-cell *matCellDef="let client">
+        <span class="contact">
+          <span>{{ client.email }}</span>
+          <span class="fs-muted fs-numeric">{{ client.phone ?? 'Sin celular' }}</span>
+        </span>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="paymentStatus">
+      <th mat-header-cell *matHeaderCellDef>Estado de pago</th>
+      <td mat-cell *matCellDef="let client">
+        <fs-status-badge [status]="client.paymentStatus" />
+        @if (client.maxDaysOverdue > 0) {
+          <span class="days">{{ client.maxDaysOverdue }} {{ client.maxDaysOverdue === 1 ? 'día' : 'días' }} de atraso</span>
+          <span class="days overdue mobile-only fs-numeric">{{ client.overdueAmount | penCurrency }}</span>
+        }
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="overdueAmount">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header start="desc" class="num">Saldo vencido</th>
+      <td mat-cell *matCellDef="let client" class="num fs-numeric" [class.overdue]="client.overdueAmount > 0">
+        {{ client.overdueAmount > 0 ? (client.overdueAmount | penCurrency) : '—' }}
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Estado</th>
+      <td mat-cell *matCellDef="let client"><fs-status-badge [status]="client.status" /></td>
+    </ng-container>
+
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef><span class="fs-sr-only">Acciones</span></th>
+      <td mat-cell *matCellDef="let client" class="actions-cell">
+        <button mat-icon-button type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="'Acciones para ' + client.fullName">
+          <mat-icon>more_vert</mat-icon>
+        </button>
+        <mat-menu #menu="matMenu" xPosition="before">
+          <a mat-menu-item [routerLink]="['/clientes', client.id]">
+            <mat-icon>badge</mat-icon><span>Ver ficha</span>
+          </a>
+          <button mat-menu-item type="button" *fsHasPermission="'client.update'" (click)="edit(client)">
+            <mat-icon>edit</mat-icon><span>Editar</span>
+          </button>
+          <ng-container *fsHasPermission="'client.block'">
+            @if (client.status === 'ACTIVO') {
+              <button mat-menu-item type="button" (click)="changeStatus(client, 'BLOQUEADO')">
+                <mat-icon>block</mat-icon><span>Bloquear</span>
+              </button>
+            } @else {
+              <button mat-menu-item type="button" (click)="changeStatus(client, 'ACTIVO')">
+                <mat-icon>check_circle</mat-icon><span>Reactivar</span>
+              </button>
+            }
+            @if (client.status !== 'INACTIVO') {
+              <button mat-menu-item type="button" (click)="changeStatus(client, 'INACTIVO')">
+                <mat-icon>person_off</mat-icon><span>Inactivar</span>
+              </button>
+            }
+          </ng-container>
+        </mat-menu>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns" [class.muted-row]="row.status === 'INACTIVO'"></tr>
+    <tr class="mat-row" *matNoDataRow>
+      <td class="empty" [attr.colspan]="columns.length">
+        @if (loadError()) {
+          {{ loadError() }}
+        } @else if (!result.isLoading()) {
+          No hay clientes que coincidan con los filtros.
+        }
+      </td>
+    </tr>
+  </table>
+  <mat-paginator
+    [length]="total()"
+    [pageIndex]="pageIndex()"
+    [pageSize]="pageSize()"
+    [pageSizeOptions]="[10, 20, 50, 100]"
+    (page)="onPage($event)"
+    aria-label="Paginación de clientes"
+  />
+</div>

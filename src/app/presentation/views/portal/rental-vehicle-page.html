@@ -1,0 +1,71 @@
+<a class="back" routerLink="/portal/catalogo"><mat-icon aria-hidden="true">arrow_back</mat-icon>Vehículos disponibles</a>
+
+@if (vehicle.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando vehículo" />
+}
+
+@if (notFound()) {
+  <section class="unavailable fs-card">
+    <mat-icon aria-hidden="true">event_busy</mat-icon>
+    <h1>Este vehículo ya no está disponible</h1>
+    <p>Puede que otro cliente lo haya reservado. Revisa los demás vehículos del catálogo.</p>
+    <a mat-flat-button routerLink="/portal/catalogo">Ver vehículos disponibles</a>
+  </section>
+} @else if (loadError()) {
+  <p class="error" role="alert">{{ loadError() }}</p>
+}
+
+@if (vehicle.hasValue()) {
+  @let v = vehicle.value();
+  <div class="layout">
+    <section class="gallery" aria-label="Fotos">
+      <div class="main-photo fs-card">
+        @if (v.images.length > 0) {
+          <img [src]="v.images[selectedImage()].url" [alt]="v.brandName + ' ' + v.modelName" />
+        } @else {
+          <mat-icon aria-hidden="true">directions_car</mat-icon>
+        }
+      </div>
+      @if (v.images.length > 1) {
+        <ul class="thumbs">
+          @for (image of v.images; track image.id; let i = $index) {
+            <li>
+              <button type="button" [class.selected]="i === selectedImage()" (click)="selectedImage.set(i)" [attr.aria-label]="'Ver foto ' + (i + 1)">
+                <img [src]="image.url" alt="" loading="lazy" />
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="info">
+      <p class="category">{{ v.categoryName }}</p>
+      <h1>{{ v.brandName }} {{ v.modelName }}</h1>
+      <p class="year">Modelo {{ v.manufactureYear }}{{ v.color ? ' · ' + v.color : '' }}</p>
+
+      <p class="price fs-numeric">{{ v.dailyRate | penCurrency }} <small>/ día, IGV incluido</small></p>
+
+      <ul class="specs">
+        <li><mat-icon aria-hidden="true">settings</mat-icon>{{ transmissionLabels[v.transmission] }}</li>
+        <li><mat-icon aria-hidden="true">airline_seat_recline_normal</mat-icon>{{ v.seats }} asientos</li>
+        <li><mat-icon aria-hidden="true">local_gas_station</mat-icon>{{ fuelLabels[v.fuelType] }}</li>
+      </ul>
+
+      @if (profileIncomplete()) {
+        <div class="notice" role="status">
+          <mat-icon aria-hidden="true">badge</mat-icon>
+          <span>Para solicitar un alquiler necesitas registrar tu licencia de conducir vigente.</span>
+          <a mat-button routerLink="/portal/perfil">Completar perfil</a>
+        </div>
+      }
+
+      @if (profileIncomplete()) {
+        <button mat-flat-button type="button" class="request" disabled>Solicitar alquiler</button>
+      } @else {
+        <a mat-flat-button class="request" [routerLink]="['/portal/catalogo', v.id, 'solicitar']">Solicitar alquiler</a>
+      }
+      <p class="hint">Elige las fechas y envía tu solicitud. Un operador la revisa y te avisamos por notificación.</p>
+    </section>
+  </div>
+}

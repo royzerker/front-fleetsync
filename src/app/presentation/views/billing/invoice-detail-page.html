@@ -1,0 +1,154 @@
+@if (invoice.isLoading() && !invoice.hasValue()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando factura" />
+}
+@if (loadError()) {
+  <p class="error" role="alert">{{ loadError() }}</p>
+  <a mat-button [routerLink]="backLink"><mat-icon>arrow_back</mat-icon>Volver</a>
+}
+
+@if (invoice.hasValue()) {
+  @let inv = invoice.value();
+  <a class="back" [routerLink]="backLink"><mat-icon aria-hidden="true">arrow_back</mat-icon>{{ portal ? 'Mis facturas' : 'Facturación' }}</a>
+  <fs-page-header
+    [title]="(inv.documentType === 'FACTURA' ? 'Factura ' : 'Boleta ') + inv.invoiceNumber"
+    [subtitle]="inv.clientName + ' · ' + inv.clientDocument"
+  >
+    @if (!portal) {
+      @if (inv.status !== 'ANULADA' && inv.paidAmount === 0) {
+        <button mat-stroked-button type="button" *fsHasPermission="'invoice.void'" (click)="voidInvoice()">
+          <mat-icon>block</mat-icon>Anular
+        </button>
+      }
+      @if (inv.status !== 'ANULADA' && inv.status !== 'PAGADA') {
+        <a mat-flat-button [routerLink]="['/facturacion/pagos/nuevo']" [queryParams]="{ factura: inv.id }" *fsHasPermission="'payment.create'">
+          <mat-icon>payments</mat-icon>Registrar pago
+        </a>
+      }
+    }
+  </fs-page-header>
+
+  <section class="kpis" aria-label="Resumen de la factura">
+    <div class="kpi fs-card">
+      <span class="kpi-label">Estado</span>
+      <fs-status-badge [status]="inv.status" />
+    </div>
+    <div class="kpi fs-card">
+      <span class="kpi-label">Total</span>
+      <span class="kpi-value fs-numeric">{{ inv.totalAmount | penCurrency }}</span>
+    </div>
+    <div class="kpi fs-card">
+      <span class="kpi-label">Pagado</span>
+      <span class="kpi-value fs-numeric success">{{ inv.paidAmount | penCurrency }}</span>
+    </div>
+    <div class="kpi fs-card">
+      <span class="kpi-label">Saldo</span>
+      <span class="kpi-value fs-numeric" [class.danger]="inv.daysOverdue > 0">{{ inv.balanceDue | penCurrency }}</span>
+      <span class="kpi-note fs-numeric">Vence el {{ inv.dueDate | limaDate }}{{ inv.daysOverdue > 0 ? ' · ' + inv.daysOverdue + ' días de atraso' : '' }}</span>
+    </div>
+  </section>
+
+  <section class="panel fs-card">
+    <div class="meta">
+      <span>Contrato
+        @if (portal) {
+          <strong class="fs-numeric">{{ inv.contractNumber }}</strong>
+        } @else {
+          <a class="link fs-numeric" [routerLink]="['/contratos', inv.contractId]">{{ inv.contractNumber }}</a>
+        }
+      </span>
+      <span>Emisión <strong class="fs-numeric">{{ inv.issueDate | limaDate }}</strong></span>
+      @if (inv.billingPeriodStart) {
+        <span>Periodo <strong class="fs-numeric">{{ inv.billingPeriodStart | limaDate }} – {{ inv.billingPeriodEnd | limaDate }}</strong></span>
+      }
+    </div>
+
+    <div class="fs-table-wrapper flat">
+      <table mat-table [dataSource]="inv.items">
+        <ng-container matColumnDef="description">
+          <th mat-header-cell *matHeaderCellDef>Concepto</th>
+          <td mat-cell *matCellDef="let item">
+            <span class="sub">{{ typeLabels[item.itemType] }}</span>
+            {{ item.description }}
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="quantity">
+          <th mat-header-cell *matHeaderCellDef class="num">Cant.</th>
+          <td mat-cell *matCellDef="let item" class="num fs-numeric">{{ item.quantity }}</td>
+        </ng-container>
+        <ng-container matColumnDef="unitPrice">
+          <th mat-header-cell *matHeaderCellDef class="num">P. unit. (sin IGV)</th>
+          <td mat-cell *matCellDef="let item" class="num fs-numeric">{{ item.unitPrice | penCurrency }}</td>
+        </ng-container>
+        <ng-container matColumnDef="lineTotal">
+          <th mat-header-cell *matHeaderCellDef class="num">Importe</th>
+          <td mat-cell *matCellDef="let item" class="num fs-numeric">{{ item.lineTotal | penCurrency }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="itemColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: itemColumns"></tr>
+      </table>
+    </div>
+    <dl class="totals fs-numeric">
+      <dt>Subtotal</dt><dd>{{ inv.subtotal | penCurrency }}</dd>
+      <dt>IGV (18 %)</dt><dd>{{ inv.taxAmount | penCurrency }}</dd>
+      <dt class="grand">Total</dt><dd class="grand">{{ inv.totalAmount | penCurrency }}</dd>
+    </dl>
+    @if (inv.notes) {
+      <p class="notes">{{ inv.notes }}</p>
+    }
+  </section>
+
+  <section class="panel fs-card">
+    <h2>Pagos</h2>
+    <div class="fs-table-wrapper flat">
+      <table mat-table [dataSource]="inv.payments">
+        <ng-container matColumnDef="receiptNumber">
+          <th mat-header-cell *matHeaderCellDef>Recibo</th>
+          <td mat-cell *matCellDef="let p" class="fs-numeric strong">
+            <span class="strike">{{ p.receiptNumber }}</span>
+            @if (p.operationReference) {
+              <span class="sub">Op. {{ p.operationReference }}</span>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="paymentDate">
+          <th mat-header-cell *matHeaderCellDef>Fecha</th>
+          <td mat-cell *matCellDef="let p" class="fs-numeric">{{ p.paymentDate | limaDate }}</td>
+        </ng-container>
+        <ng-container matColumnDef="method">
+          <th mat-header-cell *matHeaderCellDef>Medio</th>
+          <td mat-cell *matCellDef="let p">{{ methodLabels[p.paymentMethod] }}</td>
+        </ng-container>
+        <ng-container matColumnDef="registeredBy">
+          <th mat-header-cell *matHeaderCellDef>Registró</th>
+          <td mat-cell *matCellDef="let p">{{ p.registeredByName }}</td>
+        </ng-container>
+        <ng-container matColumnDef="amount">
+          <th mat-header-cell *matHeaderCellDef class="num">Monto</th>
+          <td mat-cell *matCellDef="let p" class="num fs-numeric"><span class="strike">{{ p.amount | penCurrency }}</span></td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Estado</th>
+          <td mat-cell *matCellDef="let p">
+            <fs-status-badge [status]="p.status" />
+            @if (p.voidedReason) {
+              <span class="sub">{{ p.voidedReason }}</span>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef><span class="fs-sr-only">Acciones</span></th>
+          <td mat-cell *matCellDef="let p" class="num">
+            @if (p.status === 'REGISTRADO') {
+              <button mat-button type="button" *fsHasPermission="'payment.void'" (click)="voidPayment(p)">Anular</button>
+            }
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="paymentColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: paymentColumns" [class.voided]="row.status === 'ANULADO'"></tr>
+        <tr class="mat-row" *matNoDataRow>
+          <td class="empty" [attr.colspan]="paymentColumns.length">Aún no hay pagos registrados.</td>
+        </tr>
+      </table>
+    </div>
+  </section>
+}

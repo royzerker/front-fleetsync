@@ -1,0 +1,113 @@
+<fs-page-header title="Usuarios" subtitle="Personal con acceso a FleetSync">
+  <button mat-flat-button type="button" *fsHasPermission="'user.create'" (click)="openCreate()">
+    <mat-icon>person_add</mat-icon>
+    Nuevo usuario
+  </button>
+</fs-page-header>
+
+<div class="fs-toolbar">
+  <mat-form-field class="fs-grow">
+    <mat-label>Buscar</mat-label>
+    <mat-icon matPrefix>search</mat-icon>
+    <input matInput [ngModel]="search()" (ngModelChange)="onSearch($event)" placeholder="Nombre o correo" />
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Rol</mat-label>
+    <mat-select [ngModel]="role()" (ngModelChange)="role.set($event); onFilterChange()">
+      <mat-option value="">Todos</mat-option>
+      @for (code of roles; track code) {
+        <mat-option [value]="code">{{ roleLabels[code] }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Estado</mat-label>
+    <mat-select [ngModel]="active()" (ngModelChange)="active.set($event); onFilterChange()">
+      <mat-option value="">Todos</mat-option>
+      <mat-option value="true">Activos</mat-option>
+      <mat-option value="false">Inactivos</mat-option>
+    </mat-select>
+  </mat-form-field>
+</div>
+
+<div class="fs-table-wrapper">
+  @if (result.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Cargando usuarios" />
+  }
+  <table mat-table [dataSource]="rows()" matSort matSortActive="fullName" matSortDirection="asc" (matSortChange)="onSort($event)">
+    <ng-container matColumnDef="fullName">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Usuario</th>
+      <td mat-cell *matCellDef="let user">
+        <div class="person">
+          <span class="name">{{ user.fullName }}</span>
+          <span class="email">{{ user.email }}</span>
+        </div>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="role">
+      <th mat-header-cell *matHeaderCellDef>Rol</th>
+      <td mat-cell *matCellDef="let user">{{ roleLabels[user.role] }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="phone">
+      <th mat-header-cell *matHeaderCellDef>Teléfono</th>
+      <td mat-cell *matCellDef="let user" class="fs-numeric">{{ user.phone ?? '—' }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="active">
+      <th mat-header-cell *matHeaderCellDef>Estado</th>
+      <td mat-cell *matCellDef="let user">
+        <fs-status-badge [status]="user.active ? 'ENABLED' : 'DISABLED'" />
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="lastLoginAt">
+      <th mat-header-cell *matHeaderCellDef>Último acceso</th>
+      <td mat-cell *matCellDef="let user" class="fs-numeric">{{ user.lastLoginAt | limaDate: 'datetime' }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef><span class="fs-sr-only">Acciones</span></th>
+      <td mat-cell *matCellDef="let user" class="actions-cell">
+        <button mat-icon-button type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="'Acciones para ' + user.fullName">
+          <mat-icon>more_vert</mat-icon>
+        </button>
+        <mat-menu #menu="matMenu" xPosition="before">
+          <button mat-menu-item type="button" *fsHasPermission="'user.update'" (click)="openEdit(user)">
+            <mat-icon>edit</mat-icon><span>Editar</span>
+          </button>
+          <button mat-menu-item type="button" *fsHasPermission="'user.update'" [disabled]="!user.active" (click)="generateResetLink(user)">
+            <mat-icon>key</mat-icon><span>Generar enlace de contraseña</span>
+          </button>
+          @if (user.id !== currentUserId()) {
+            <button mat-menu-item type="button" *fsHasPermission="'user.deactivate'" (click)="toggleActive(user)">
+              <mat-icon>{{ user.active ? 'person_off' : 'person_check' }}</mat-icon>
+              <span>{{ user.active ? 'Desactivar' : 'Activar' }}</span>
+            </button>
+          }
+        </mat-menu>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns" [class.inactive]="!row.active"></tr>
+    <tr class="mat-row" *matNoDataRow>
+      <td class="empty" [attr.colspan]="columns.length">
+        @if (loadError()) {
+          {{ loadError() }}
+        } @else if (!result.isLoading()) {
+          No hay usuarios que coincidan con los filtros.
+        }
+      </td>
+    </tr>
+  </table>
+  <mat-paginator
+    [length]="total()"
+    [pageIndex]="pageIndex()"
+    [pageSize]="pageSize()"
+    [pageSizeOptions]="[10, 20, 50, 100]"
+    (page)="onPage($event)"
+    aria-label="Paginación de usuarios"
+  />
+</div>

@@ -1,0 +1,101 @@
+<fs-page-header title="Monitoreo de flota" subtitle="Ubicación en tiempo real de las unidades">
+  <fs-live-indicator />
+</fs-page-header>
+
+<div class="layout">
+  <section class="map-card fs-card" aria-label="Mapa de la flota">
+    @if (tracker.loading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Cargando posiciones" />
+    }
+    <div #map class="map"></div>
+    <div class="legend" aria-hidden="true">
+      @for (code of statuses; track code) {
+        <span class="legend-item"><span class="swatch" [class]="'swatch swatch--' + code"></span>{{ statusLabels[code] }}</span>
+      }
+      <span class="legend-item"><span class="swatch swatch--stale"></span>Sin señal</span>
+    </div>
+    <button mat-stroked-button type="button" class="fit" (click)="fitAll()">
+      <mat-icon>fit_screen</mat-icon>Ver toda la flota
+    </button>
+  </section>
+
+  <aside class="side fs-card" aria-label="Vehículos">
+    <div class="counts">
+      <span><strong class="fs-numeric">{{ summary().rented }}</strong> en alquiler</span>
+      <span [class.warn]="summary().lost > 0"><strong class="fs-numeric">{{ summary().lost }}</strong> sin señal</span>
+      <span><strong class="fs-numeric">{{ summary().total }}</strong> en total</span>
+    </div>
+
+    <div class="filters">
+      <mat-form-field class="search">
+        <mat-label>Buscar</mat-label>
+        <mat-icon matPrefix>search</mat-icon>
+        <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Placa, marca o modelo" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Estado</mat-label>
+        <mat-select [ngModel]="status()" (ngModelChange)="status.set($event)">
+          <mat-option value="">Todos</mat-option>
+          @for (code of statuses; track code) {
+            <mat-option [value]="code">{{ statusLabels[code] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Categoría</mat-label>
+        <mat-select [ngModel]="categoryId()" (ngModelChange)="categoryId.set($event)">
+          <mat-option value="">Todas</mat-option>
+          @for (category of categories(); track category.id) {
+            <mat-option [value]="category.id">{{ category.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    @if (tracker.error()) {
+      <p class="error" role="alert">{{ tracker.error() }}</p>
+    }
+
+    <ul class="list">
+      @for (vehicle of vehicles(); track vehicle.vehicleId) {
+        <li>
+          <button
+            type="button"
+            class="item"
+            [id]="'vehicle-' + vehicle.vehicleId"
+            [class.selected]="selectedId() === vehicle.vehicleId"
+            [class.stale]="vehicle.latitude !== null && stale(vehicle)"
+            [disabled]="vehicle.latitude === null"
+            [attr.aria-pressed]="selectedId() === vehicle.vehicleId"
+            (click)="focus(vehicle)"
+          >
+            <span class="item-head">
+              <span class="plate">{{ vehicle.plate }}</span>
+              <fs-status-badge [status]="vehicle.status" />
+            </span>
+            <span class="model">{{ vehicle.brandName }} {{ vehicle.modelName }}</span>
+            <span class="meta">
+              @if (vehicle.latitude === null) {
+                Sin ubicación registrada
+              } @else if (stale(vehicle)) {
+                <mat-icon aria-hidden="true">signal_disconnected</mat-icon>Sin señal desde {{ lastSeen(vehicle) }}
+              } @else {
+                @if (vehicle.speedKmh !== null) {
+                  <span class="fs-numeric">{{ vehicle.speedKmh | number: '1.0-0' }} km/h</span> ·
+                }
+                Actualizado {{ lastSeen(vehicle) }}
+              }
+            </span>
+            @if (vehicle.clientName) {
+              <span class="client">{{ vehicle.clientName }} · {{ vehicle.contractNumber }}</span>
+            }
+          </button>
+        </li>
+      } @empty {
+        @if (!tracker.loading()) {
+          <li class="empty">No hay vehículos que coincidan con los filtros.</li>
+        }
+      }
+    </ul>
+  </aside>
+</div>

@@ -1,0 +1,231 @@
+@if (client.isLoading() && !client.hasValue()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando cliente" />
+}
+
+@if (loadError()) {
+  <p class="error" role="alert">{{ loadError() }}</p>
+  <a mat-button routerLink="/clientes"><mat-icon>arrow_back</mat-icon>Volver a clientes</a>
+}
+
+@if (client.hasValue()) {
+  @let c = client.value();
+  <a class="back" routerLink="/clientes"><mat-icon aria-hidden="true">arrow_back</mat-icon>Clientes</a>
+  <fs-page-header [title]="c.fullName" [subtitle]="c.documentType + ' ' + c.documentNumber + ' · ' + typeLabels[c.clientType]">
+    <ng-container *fsHasPermission="'client.block'">
+      @if (c.status === 'ACTIVO') {
+        <button mat-stroked-button type="button" (click)="changeStatus(c, 'BLOQUEADO')">
+          <mat-icon>block</mat-icon>Bloquear
+        </button>
+      } @else {
+        <button mat-stroked-button type="button" (click)="changeStatus(c, 'ACTIVO')">
+          <mat-icon>check_circle</mat-icon>Reactivar
+        </button>
+      }
+    </ng-container>
+    <button mat-flat-button type="button" *fsHasPermission="'client.update'" (click)="edit(c)">
+      <mat-icon>edit</mat-icon>Editar
+    </button>
+  </fs-page-header>
+
+  @if (c.delinquency.paymentStatus === 'MOROSO' || c.status !== 'ACTIVO' || !c.licenseValid) {
+    <div class="eligibility" role="status">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      <div>
+        <strong>No puede alquilar por ahora</strong>
+        <ul>
+          @if (c.status !== 'ACTIVO') {
+            <li>El cliente está {{ c.status === 'BLOQUEADO' ? 'bloqueado' : 'inactivo' }}.</li>
+          }
+          @if (c.delinquency.paymentStatus === 'MOROSO') {
+            <li>Tiene {{ c.delinquency.overdueAmount | penCurrency }} vencidos sin pagar.</li>
+          }
+          @if (!c.licenseValid) {
+            <li>{{ c.driverLicenseExpiry ? 'Su licencia de conducir está vencida.' : 'No tiene licencia de conducir registrada.' }}</li>
+          }
+        </ul>
+      </div>
+    </div>
+  }
+
+  <section class="summary fs-card" aria-label="Situación del cliente">
+    <div class="stat">
+      <span class="stat-label">Estado de pago</span>
+      <fs-status-badge [status]="c.delinquency.paymentStatus" />
+    </div>
+    <div class="stat">
+      <span class="stat-label">Saldo vencido</span>
+      <span class="stat-value fs-numeric" [class.danger]="c.delinquency.overdueAmount > 0">
+        {{ c.delinquency.overdueAmount | penCurrency }}
+      </span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Saldo total</span>
+      <span class="stat-value fs-numeric">{{ c.delinquency.totalBalanceDue | penCurrency }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Máximo atraso</span>
+      <span class="stat-value fs-numeric">
+        {{ c.delinquency.maxDaysOverdue }} {{ c.delinquency.maxDaysOverdue === 1 ? 'día' : 'días' }}
+      </span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Estado</span>
+      <fs-status-badge [status]="c.status" />
+    </div>
+  </section>
+
+  <mat-tab-group class="tabs" animationDuration="0ms" mat-stretch-tabs="false">
+    <mat-tab label="Datos">
+      <div class="grid">
+        <section class="panel fs-card">
+          <h2>Contacto</h2>
+          <dl>
+            <dt>Correo</dt><dd>{{ c.email }}</dd>
+            <dt>Celular</dt><dd class="fs-numeric">{{ c.phone ?? '—' }}</dd>
+            <dt>Dirección</dt><dd>{{ c.address ?? '—' }}</dd>
+            <dt>Cuenta web</dt><dd>{{ c.hasAccount ? 'Sí, usa el portal de clientes' : 'No, registrado en oficina' }}</dd>
+            <dt>Cliente desde</dt><dd>{{ c.createdAt | limaDate }}</dd>
+          </dl>
+        </section>
+
+        <section class="panel fs-card">
+          <h2>Licencia de conducir</h2>
+          <dl>
+            <dt>Número</dt><dd class="mono">{{ c.driverLicenseNumber ?? 'Sin registrar' }}</dd>
+            <dt>Vencimiento</dt>
+            <dd>
+              @if (c.driverLicenseExpiry) {
+                <span class="fs-numeric">{{ c.driverLicenseExpiry | limaDate }}</span>
+                <fs-status-badge
+                  status="LICENSE"
+                  [tone]="c.licenseValid ? 'success' : 'danger'"
+                  [label]="c.licenseValid ? 'Vigente' : 'Vencida'"
+                />
+              } @else {
+                —
+              }
+            </dd>
+          </dl>
+        </section>
+
+        <section class="panel fs-card notes">
+          <h2>Notas internas</h2>
+          @let lines = noteLines(c.notes);
+          @if (lines.length) {
+            <ul class="note-list">
+              @for (line of lines; track $index) {
+                <li>{{ line }}</li>
+              }
+            </ul>
+          } @else {
+            <p class="fs-muted">Sin notas.</p>
+          }
+        </section>
+      </div>
+    </mat-tab>
+
+    @if (canSeeContracts()) {
+      <mat-tab [label]="'Contratos (' + (contracts.value()?.length ?? 0) + ')'">
+        <div class="fs-table-wrapper tab-table">
+          @if (contracts.isLoading()) {
+            <mat-progress-bar mode="indeterminate" aria-label="Cargando contratos" />
+          }
+          <table mat-table [dataSource]="contracts.value() ?? []">
+            <ng-container matColumnDef="contractNumber">
+              <th mat-header-cell *matHeaderCellDef>Contrato</th>
+              <td mat-cell *matCellDef="let row" class="fs-numeric nowrap strong">{{ row.contractNumber }}</td>
+            </ng-container>
+            <ng-container matColumnDef="vehicle">
+              <th mat-header-cell *matHeaderCellDef>Vehículo</th>
+              <td mat-cell *matCellDef="let row">
+                {{ row.vehicleName }} <span class="fs-muted plate">{{ row.plate }}</span>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="period">
+              <th mat-header-cell *matHeaderCellDef>Periodo</th>
+              <td mat-cell *matCellDef="let row" class="fs-numeric nowrap">
+                {{ row.startDate | limaDate }} – {{ row.endDate | limaDate }}
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef>Estado</th>
+              <td mat-cell *matCellDef="let row"><fs-status-badge [status]="row.status" /></td>
+            </ng-container>
+            <ng-container matColumnDef="totalAmount">
+              <th mat-header-cell *matHeaderCellDef class="num">Total</th>
+              <td mat-cell *matCellDef="let row" class="num fs-numeric">{{ row.totalAmount | penCurrency }}</td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="contractColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: contractColumns"></tr>
+            <tr class="mat-row" *matNoDataRow>
+              <td class="empty" [attr.colspan]="contractColumns.length">
+                @if (!contracts.isLoading()) {
+                  Este cliente aún no tiene contratos.
+                }
+              </td>
+            </tr>
+          </table>
+        </div>
+      </mat-tab>
+    }
+
+    @if (canSeeInvoices()) {
+      <mat-tab [label]="'Facturas (' + (invoices.value()?.length ?? 0) + ')'">
+        <div class="fs-table-wrapper tab-table">
+          @if (invoices.isLoading()) {
+            <mat-progress-bar mode="indeterminate" aria-label="Cargando facturas" />
+          }
+          <table mat-table [dataSource]="invoices.value() ?? []">
+            <ng-container matColumnDef="invoiceNumber">
+              <th mat-header-cell *matHeaderCellDef>Comprobante</th>
+              <td mat-cell *matCellDef="let row">
+                <span class="fs-numeric nowrap strong">{{ row.invoiceNumber }}</span>
+                <span class="sub fs-muted">{{ row.contractNumber }}</span>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="issueDate">
+              <th mat-header-cell *matHeaderCellDef>Emisión</th>
+              <td mat-cell *matCellDef="let row" class="fs-numeric nowrap">{{ row.issueDate | limaDate }}</td>
+            </ng-container>
+            <ng-container matColumnDef="dueDate">
+              <th mat-header-cell *matHeaderCellDef>Vencimiento</th>
+              <td mat-cell *matCellDef="let row" class="fs-numeric nowrap">
+                {{ row.dueDate | limaDate }}
+                @if (row.daysOverdue > 0) {
+                  <span class="sub overdue">{{ row.daysOverdue }} {{ row.daysOverdue === 1 ? 'día' : 'días' }} de atraso</span>
+                }
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="totalAmount">
+              <th mat-header-cell *matHeaderCellDef class="num">Total</th>
+              <td mat-cell *matCellDef="let row" class="num fs-numeric">{{ row.totalAmount | penCurrency }}</td>
+            </ng-container>
+            <ng-container matColumnDef="paidAmount">
+              <th mat-header-cell *matHeaderCellDef class="num">Pagado</th>
+              <td mat-cell *matCellDef="let row" class="num fs-numeric">{{ row.paidAmount | penCurrency }}</td>
+            </ng-container>
+            <ng-container matColumnDef="balanceDue">
+              <th mat-header-cell *matHeaderCellDef class="num">Saldo</th>
+              <td mat-cell *matCellDef="let row" class="num fs-numeric strong" [class.overdue]="row.daysOverdue > 0">
+                {{ row.status === 'ANULADA' ? '—' : (row.balanceDue | penCurrency) }}
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef>Estado</th>
+              <td mat-cell *matCellDef="let row"><fs-status-badge [status]="row.status" /></td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="invoiceColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: invoiceColumns"></tr>
+            <tr class="mat-row" *matNoDataRow>
+              <td class="empty" [attr.colspan]="invoiceColumns.length">
+                @if (!invoices.isLoading()) {
+                  Este cliente aún no tiene facturas.
+                }
+              </td>
+            </tr>
+          </table>
+        </div>
+      </mat-tab>
+    }
+  </mat-tab-group>
+}

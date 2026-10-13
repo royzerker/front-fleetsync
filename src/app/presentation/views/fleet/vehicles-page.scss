@@ -1,0 +1,68 @@
+.vehicle {
+  display: flex;
+  align-items: center;
+  gap: var(--fs-space-3);
+  padding: var(--fs-space-2) 0;
+  color: inherit;
+  text-decoration: none;
+
+  &:hover .vehicle-name {
+    color: var(--fs-primary);
+  }
+}
+
+.thumb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: var(--fs-radius-sm);
+  background: var(--fs-surface-muted);
+  border: 1px solid var(--fs-border);
+  color: var(--fs-text-subtle);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.vehicle-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.vehicle-name {
+  font-weight: 600;
+}
+
+.plate {
+  color: var(--fs-text-muted);
+  font-size: var(--fs-text-sm);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.num {
+  text-align: right;
+}
+
+.actions-cell {
+  width: 56px;
+  text-align: right;
+}
+
+.inactive .vehicle-name,
+.inactive .plate {
+  color: var(--fs-text-subtle);
+}
+
+.empty {
+  padding: var(--fs-space-6) var(--fs-space-4);
+  text-align: center;
+  color: var(--fs-text-muted);
+}

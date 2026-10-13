@@ -1,0 +1,131 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fs-space-1);
+  margin-bottom: var(--fs-space-2);
+  color: var(--fs-text-muted);
+  font-size: var(--fs-text-sm);
+  text-decoration: none;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.stepper {
+  padding: var(--fs-space-2);
+}
+
+.search {
+  width: 100%;
+  max-width: 520px;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fs-space-2);
+  margin: var(--fs-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+
+  &.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fs-space-3);
+  width: 100%;
+  padding: var(--fs-space-3) var(--fs-space-4);
+  border: 1px solid var(--fs-border);
+  border-radius: var(--fs-radius-sm);
+  background: var(--fs-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--fs-primary);
+  }
+
+  &.selected {
+    border-color: var(--fs-primary);
+    background: var(--fs-info-soft);
+    box-shadow: inset 3px 0 0 var(--fs-primary);
+  }
+}
+
+.option-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.muted {
+  color: var(--fs-text-muted);
+  font-size: var(--fs-text-sm);
+}
+
+.rate {
+  font-weight: 600;
+  color: var(--fs-success);
+
+  small {
+    color: var(--fs-text-muted);
+    font-weight: 400;
+  }
+}
+
+.empty {
+  padding: var(--fs-space-4);
+  color: var(--fs-text-muted);
+  font-size: var(--fs-text-sm);
+}
+
+.warn {
+  margin: var(--fs-space-3) 0 0;
+  color: var(--fs-danger);
+  font-size: var(--fs-text-sm);
+}
+
+.terms {
+  max-width: 760px;
+}
+
+.review {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--fs-space-2) var(--fs-space-5);
+  max-width: 640px;
+  margin: 0;
+
+  dt {
+    color: var(--fs-text-muted);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  .total {
+    font-family: var(--fs-font-heading);
+    font-size: var(--fs-text-xl);
+    font-weight: 600;
+  }
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--fs-space-2);
+  margin-top: var(--fs-space-5);
+}

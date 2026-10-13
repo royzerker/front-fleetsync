@@ -1,0 +1,28 @@
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fs-space-2);
+  padding: var(--fs-space-5);
+  text-align: center;
+}
+
+.code {
+  margin: 0;
+  font-family: var(--fs-font-heading);
+  font-size: 4rem;
+  font-weight: 700;
+  color: var(--fs-border-strong);
+  line-height: 1;
+}
+
+h1 {
+  font-size: var(--fs-text-xl);
+}
+
+.text {
+  margin: 0 0 var(--fs-space-3);
+  color: var(--fs-text-muted);
+}

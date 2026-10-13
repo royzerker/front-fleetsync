@@ -1,0 +1,146 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fs-space-1);
+  margin-bottom: var(--fs-space-2);
+  color: var(--fs-text-muted);
+  font-size: var(--fs-text-sm);
+  text-decoration: none;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.error {
+  color: var(--fs-danger);
+  font-size: var(--fs-text-sm);
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fs-space-3);
+  margin-bottom: var(--fs-space-4);
+  padding: var(--fs-space-3) var(--fs-space-4);
+  border-radius: var(--fs-radius-sm);
+  font-size: var(--fs-text-sm);
+
+  &.warning {
+    background: var(--fs-warning-soft);
+
+    mat-icon {
+      color: var(--fs-warning);
+    }
+  }
+
+  &.danger {
+    background: var(--fs-danger-soft);
+    color: var(--fs-danger);
+  }
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--fs-space-4);
+  align-items: start;
+}
+
+.form {
+  padding: var(--fs-space-5);
+
+  h2 {
+    margin-bottom: var(--fs-space-3);
+    font-size: var(--fs-text-lg);
+  }
+}
+
+.submit {
+  width: 100%;
+  height: 48px;
+}
+
+.summary {
+  overflow: hidden;
+
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+  }
+}
+
+.summary-body {
+  padding: var(--fs-space-4) var(--fs-space-5) var(--fs-space-5);
+}
+
+.price {
+  margin: 0 0 var(--fs-space-3);
+  color: var(--fs-success);
+  font-family: var(--fs-font-heading);
+  font-size: var(--fs-text-xl);
+  font-weight: 600;
+
+  small {
+    color: var(--fs-text-muted);
+    font-family: var(--fs-font-body);
+    font-size: var(--fs-text-sm);
+    font-weight: 400;
+  }
+}
+
+dl {
+  display: grid;
+  grid-template-columns: 1fr max-content;
+  gap: var(--fs-space-2);
+  margin: 0;
+  font-size: var(--fs-text-sm);
+
+  dt {
+    color: var(--fs-text-muted);
+  }
+
+  dd {
+    margin: 0;
+    text-align: right;
+  }
+
+  .total {
+    padding-top: var(--fs-space-2);
+    border-top: 1px solid var(--fs-border);
+    color: var(--fs-text);
+    font-weight: 600;
+  }
+
+  dd.total {
+    font-family: var(--fs-font-heading);
+    font-size: var(--fs-text-lg);
+  }
+}
+
+.fine {
+  margin: var(--fs-space-3) 0 0;
+  color: var(--fs-text-muted);
+  font-size: var(--fs-text-xs);
+}
+
+@media (max-width: 839.98px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .summary {
+    order: -1;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .form {
+    padding: var(--fs-space-4);
+  }
+}

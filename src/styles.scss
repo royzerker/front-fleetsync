@@ -1,0 +1,380 @@
+@use '@angular/material' as mat;
+
+// =====================================================================
+// FleetSync — sistema de diseño (docs/design-system.md)
+// Paleta navy/slate + azul de acción; tipografía Lexend (títulos) y
+// Source Sans 3 (texto). Densidad alta para tablas y paneles de operación.
+// Los componentes usan SIEMPRE estos tokens, nunca hex sueltos.
+// =====================================================================
+
+:root {
+  // Marca y navegación
+  --fs-navy-950: #0b1220;
+  --fs-navy-900: #0f172a;
+  --fs-navy-800: #1e293b;
+  --fs-navy-700: #334155;
+
+  // Acción principal
+  --fs-primary: #2563eb;
+  --fs-primary-hover: #1d4ed8;
+  --fs-primary-soft: #dbeafe;
+  --fs-on-primary: #ffffff;
+
+  // Superficies y texto
+  --fs-bg: #f1f5f9;
+  --fs-surface: #ffffff;
+  --fs-surface-muted: #f8fafc;
+  --fs-border: #e2e8f0;
+  --fs-border-strong: #cbd5e1;
+  --fs-text: #0f172a;
+  --fs-text-muted: #475569;
+  --fs-text-subtle: #64748b;
+  --fs-on-dark: #e2e8f0;
+  --fs-on-dark-muted: #94a3b8;
+
+  // Estados (texto / fondo). Siempre acompañados de texto: nunca solo color.
+  --fs-success: #15803d;
+  --fs-success-soft: #dcfce7;
+  --fs-warning: #b45309;
+  --fs-warning-soft: #fef3c7;
+  --fs-info: #1d4ed8;
+  --fs-info-soft: #dbeafe;
+  --fs-danger: #b91c1c;
+  --fs-danger-soft: #fee2e2;
+  // Escala de antigüedad de deuda (reporte de morosos): warning → orange → danger → danger-strong.
+  --fs-orange: #c2410c;
+  --fs-danger-strong: #7f1d1d;
+  --fs-neutral: #475569;
+  --fs-neutral-soft: #f1f5f9;
+
+  // Tipografía
+  --fs-font-heading: 'Lexend', system-ui, sans-serif;
+  --fs-font-body: 'Source Sans 3', system-ui, sans-serif;
+  --fs-text-xs: 0.75rem;   // 12
+  --fs-text-sm: 0.875rem;  // 14
+  --fs-text-md: 1rem;      // 16
+  --fs-text-lg: 1.125rem;  // 18
+  --fs-text-xl: 1.5rem;    // 24
+  --fs-text-2xl: 2rem;     // 32
+
+  // Espaciado (escala densa)
+  --fs-space-1: 4px;
+  --fs-space-2: 8px;
+  --fs-space-3: 12px;
+  --fs-space-4: 16px;
+  --fs-space-5: 24px;
+  --fs-space-6: 32px;
+
+  // Forma y elevación
+  --fs-radius-sm: 6px;
+  --fs-radius-md: 10px;
+  --fs-radius-lg: 14px;
+  --fs-shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.08);
+  --fs-shadow-md: 0 4px 12px rgb(15 23 42 / 0.08);
+
+  // Movimiento
+  --fs-duration-fast: 150ms;
+  --fs-duration-base: 220ms;
+  --fs-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  --fs-sidebar-width: 248px;
+  --fs-topbar-height: 60px;
+}
+
+html {
+  color-scheme: light;
+
+  @include mat.theme((
+    color: (
+      primary: mat.$blue-palette,
+      tertiary: mat.$azure-palette,
+      theme-type: light,
+    ),
+    typography: (
+      plain-family: 'Source Sans 3',
+      brand-family: 'Lexend',
+    ),
+    density: -2,
+  ));
+
+  // Alinea los tokens de Material 3 con la paleta de FleetSync
+  @include mat.theme-overrides((
+    primary: var(--fs-primary),
+    on-primary: var(--fs-on-primary),
+    primary-container: var(--fs-primary-soft),
+    surface: var(--fs-surface),
+    background: var(--fs-bg),
+    on-surface: var(--fs-text),
+    on-surface-variant: var(--fs-text-muted),
+    outline: var(--fs-border-strong),
+    outline-variant: var(--fs-border),
+    error: var(--fs-danger),
+    corner-small: var(--fs-radius-sm),
+    corner-medium: var(--fs-radius-md),
+  ));
+
+  // Botones con la misma geometría que tarjetas y campos (no píldoras)
+  @include mat.button-overrides((
+    filled-container-shape: var(--fs-radius-sm),
+    outlined-container-shape: var(--fs-radius-sm),
+    text-container-shape: var(--fs-radius-sm),
+    protected-container-shape: var(--fs-radius-sm),
+  ));
+}
+
+::selection {
+  background: var(--fs-primary-soft);
+  color: var(--fs-navy-900);
+}
+
+input,
+textarea {
+  caret-color: var(--fs-primary);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--fs-bg);
+  color: var(--fs-text);
+  font-family: var(--fs-font-body);
+  font-size: var(--fs-text-md);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--fs-font-heading);
+  font-weight: 600;
+  line-height: 1.25;
+  margin: 0;
+  color: var(--fs-text);
+}
+
+a {
+  color: var(--fs-primary);
+}
+
+// Foco visible para navegación con teclado
+:focus-visible {
+  outline: 2px solid var(--fs-primary);
+  outline-offset: 2px;
+}
+
+// Cifras alineadas en tablas y KPIs
+.fs-numeric {
+  font-variant-numeric: tabular-nums;
+}
+
+// Tarjeta base
+.fs-card {
+  background: var(--fs-surface);
+  border: 1px solid var(--fs-border);
+  border-radius: var(--fs-radius-md);
+  box-shadow: var(--fs-shadow-sm);
+}
+
+// Tablas de datos densas
+.fs-table-wrapper {
+  overflow-x: auto;
+  border-radius: var(--fs-radius-md);
+  border: 1px solid var(--fs-border);
+  background: var(--fs-surface);
+}
+
+.fs-table-wrapper .mat-mdc-table {
+  width: 100%;
+  min-width: 720px;
+  background: transparent;
+}
+
+// Tablas que ocultan columnas secundarias en móvil (ver clients-page.scss):
+// sin ancho mínimo para que quepan sin scroll horizontal.
+@media (max-width: 599.98px) {
+  .fs-table-wrapper.fs-table-responsive .mat-mdc-table {
+    min-width: 0;
+  }
+}
+
+.fs-table-wrapper .mat-mdc-header-cell {
+  background: var(--fs-surface-muted);
+  color: var(--fs-text-muted);
+  font-size: var(--fs-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.fs-table-wrapper .mat-mdc-row:hover {
+  background: var(--fs-surface-muted);
+}
+
+// Barra de filtros sobre tablas
+.fs-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fs-space-3);
+  align-items: center;
+  margin-bottom: var(--fs-space-4);
+}
+
+.fs-toolbar .fs-grow {
+  flex: 1 1 240px;
+}
+
+.fs-toolbar .mat-mdc-form-field {
+  min-width: 180px;
+}
+
+@media (max-width: 599.98px) {
+  .fs-toolbar .mat-mdc-form-field {
+    flex: 1 1 100%;
+  }
+}
+
+// Formularios en rejilla
+.fs-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  // Separación vertical para que los textos de ayuda no toquen la etiqueta del campo siguiente.
+  gap: var(--fs-space-2) var(--fs-space-4);
+  // Un error de dos líneas no estira los campos vecinos de la misma fila.
+  align-items: start;
+}
+
+.fs-form-grid .fs-full {
+  grid-column: 1 / -1;
+}
+
+.fs-muted {
+  color: var(--fs-text-muted);
+}
+
+.fs-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// Panel de la campana (mat-menu limita el ancho a 280 px por defecto)
+.mat-mdc-menu-panel.fs-notification-panel {
+  max-width: none;
+}
+
+.fs-notification-panel .mat-mdc-menu-content {
+  padding: 0;
+}
+
+// Marcadores del mapa de flota (Leaflet dibuja fuera de los componentes)
+.fs-marker-host {
+  background: none;
+  border: 0;
+}
+
+.fs-marker {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--fs-neutral);
+  box-shadow: var(--fs-shadow-md);
+  color: #fff;
+  transition: opacity var(--fs-duration-fast) var(--fs-ease);
+
+  &--DISPONIBLE { background: var(--fs-success); }
+  &--ALQUILADO { background: var(--fs-warning); }
+  &--MANTENIMIENTO { background: var(--fs-info); }
+  &--FUERA_DE_SERVICIO { background: var(--fs-danger); }
+
+  &.is-stale {
+    opacity: 0.45;
+    filter: grayscale(0.6);
+  }
+
+  &.is-selected {
+    outline: 3px solid var(--fs-primary);
+    outline-offset: 2px;
+  }
+}
+
+.fs-marker__arrow {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.fs-popup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: var(--fs-font-body);
+  font-size: var(--fs-text-sm);
+
+  dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 2px var(--fs-space-3);
+    margin: var(--fs-space-2) 0;
+  }
+
+  dt {
+    color: var(--fs-text-muted);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.fs-popup__plate {
+  font-family: var(--fs-font-heading);
+  font-size: var(--fs-text-md);
+  letter-spacing: 0.04em;
+}
+
+.fs-popup__model {
+  color: var(--fs-text-muted);
+}
+
+.fs-popup__link {
+  color: var(--fs-primary);
+  font-weight: 600;
+}
+
+// Snackbars por tipo
+.fs-snack-error {
+  --mat-snack-bar-container-color: var(--fs-danger);
+  --mat-snack-bar-supporting-text-color: #fff;
+}
+
+.fs-snack-success {
+  --mat-snack-bar-container-color: var(--fs-success);
+  --mat-snack-bar-supporting-text-color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

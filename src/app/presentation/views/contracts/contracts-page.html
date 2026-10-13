@@ -1,0 +1,95 @@
+<fs-page-header title="Alquileres" subtitle="Contratos, solicitudes y saldos por cobrar">
+  <a mat-flat-button routerLink="/contratos/nuevo" *fsHasPermission="'contract.create'">
+    <mat-icon>add</mat-icon>
+    Nuevo contrato
+  </a>
+</fs-page-header>
+
+<mat-button-toggle-group class="tabs" [value]="tab()" (change)="setTab($event.value)" aria-label="Vista" hideSingleSelectionIndicator>
+  <mat-button-toggle value="all">Todos</mat-button-toggle>
+  <mat-button-toggle value="requests">
+    Solicitudes pendientes
+    @if (pendingCount() > 0) {
+      <span class="count fs-numeric">{{ pendingCount() }}</span>
+    }
+  </mat-button-toggle>
+</mat-button-toggle-group>
+
+<div class="fs-toolbar">
+  <mat-form-field class="fs-grow">
+    <mat-label>Buscar</mat-label>
+    <mat-icon matPrefix>search</mat-icon>
+    <input matInput [ngModel]="search()" (ngModelChange)="onSearch($event)" placeholder="N° de contrato, cliente, documento o placa" />
+  </mat-form-field>
+  @if (tab() === 'all') {
+    <mat-form-field>
+      <mat-label>Estado</mat-label>
+      <mat-select [ngModel]="status()" (ngModelChange)="status.set($event); pageIndex.set(0)">
+        <mat-option value="">Todos</mat-option>
+        @for (code of statuses; track code) {
+          <mat-option [value]="code">{{ statusLabels[code] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  }
+</div>
+
+<div class="fs-table-wrapper fs-table-responsive">
+  @if (result.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Cargando contratos" />
+  }
+  <table mat-table [dataSource]="rows()" matSort matSortActive="startDate" matSortDirection="desc" (matSortChange)="onSort($event)">
+    <ng-container matColumnDef="contractNumber">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Contrato</th>
+      <td mat-cell *matCellDef="let c">
+        <a class="number fs-numeric" [routerLink]="['/contratos', c.id]">{{ c.contractNumber }}</a>
+        <span class="mobile-only sub">{{ c.plate }} · {{ c.clientName }}</span>
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="vehicle">
+      <th mat-header-cell *matHeaderCellDef>Vehículo</th>
+      <td mat-cell *matCellDef="let c">
+        <span class="strong">{{ c.vehicleName }}</span>
+        <span class="sub plate">{{ c.plate }}</span>
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="client">
+      <th mat-header-cell *matHeaderCellDef>Cliente</th>
+      <td mat-cell *matCellDef="let c">{{ c.clientName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="period">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header="startDate">Periodo</th>
+      <td mat-cell *matCellDef="let c" class="fs-numeric nowrap">{{ c.startDate | limaDate }} – {{ c.endDate | limaDate }}</td>
+    </ng-container>
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Estado</th>
+      <td mat-cell *matCellDef="let c"><fs-status-badge [status]="badge(c)" [label]="label(c)" /></td>
+    </ng-container>
+    <ng-container matColumnDef="balanceDue">
+      <th mat-header-cell *matHeaderCellDef class="num">Saldo</th>
+      <td mat-cell *matCellDef="let c" class="num fs-numeric" [class.due]="c.balanceDue > 0">
+        {{ c.balanceDue > 0 ? (c.balanceDue | penCurrency) : '—' }}
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns" class="clickable" (click)="open(row)"></tr>
+    <tr class="mat-row" *matNoDataRow>
+      <td class="empty" [attr.colspan]="columns.length">
+        @if (loadError()) {
+          {{ loadError() }}
+        } @else if (!result.isLoading()) {
+          {{ tab() === 'requests' ? 'No hay solicitudes por revisar.' : 'No hay contratos que coincidan con los filtros.' }}
+        }
+      </td>
+    </tr>
+  </table>
+  <mat-paginator
+    [length]="total()"
+    [pageIndex]="pageIndex()"
+    [pageSize]="pageSize()"
+    [pageSizeOptions]="[10, 20, 50, 100]"
+    (page)="onPage($event)"
+    aria-label="Paginación de contratos"
+  />
+</div>

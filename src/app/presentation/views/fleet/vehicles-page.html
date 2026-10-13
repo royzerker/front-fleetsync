@@ -1,0 +1,164 @@
+<fs-page-header title="Vehículos" subtitle="Flota, estado operativo y vencimiento de documentos">
+  <a mat-flat-button routerLink="/flota/vehiculos/nuevo" *fsHasPermission="'vehicle.create'">
+    <mat-icon>add</mat-icon>
+    Registrar vehículo
+  </a>
+</fs-page-header>
+
+<div class="fs-toolbar">
+  <mat-form-field class="fs-grow">
+    <mat-label>Buscar</mat-label>
+    <mat-icon matPrefix>search</mat-icon>
+    <input matInput [ngModel]="search()" (ngModelChange)="onSearch($event)" placeholder="Placa, marca o modelo" />
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Estado</mat-label>
+    <mat-select [ngModel]="status()" (ngModelChange)="status.set($event); resetPage()">
+      <mat-option value="">Todos</mat-option>
+      @for (code of statuses; track code) {
+        <mat-option [value]="code">{{ statusLabels[code] }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Categoría</mat-label>
+    <mat-select [ngModel]="categoryId()" (ngModelChange)="categoryId.set($event); resetPage()">
+      <mat-option value="">Todas</mat-option>
+      @for (category of categories(); track category.id) {
+        <mat-option [value]="category.id">{{ category.name }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Marca</mat-label>
+    <mat-select [ngModel]="brandId()" (ngModelChange)="brandId.set($event); resetPage()">
+      <mat-option value="">Todas</mat-option>
+      @for (brand of brands(); track brand.id) {
+        <mat-option [value]="brand.id">{{ brand.name }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Mostrar</mat-label>
+    <mat-select [ngModel]="active()" (ngModelChange)="active.set($event); resetPage()">
+      <mat-option value="true">Activos</mat-option>
+      <mat-option value="false">Dados de baja</mat-option>
+      <mat-option value="">Todos</mat-option>
+    </mat-select>
+  </mat-form-field>
+</div>
+
+<div class="fs-table-wrapper">
+  @if (result.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Cargando vehículos" />
+  }
+  <table mat-table [dataSource]="rows()" matSort matSortActive="plate" matSortDirection="asc" (matSortChange)="onSort($event)">
+    <ng-container matColumnDef="vehicle">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header="plate">Vehículo</th>
+      <td mat-cell *matCellDef="let vehicle">
+        <a class="vehicle" [routerLink]="['/flota/vehiculos', vehicle.id]">
+          <span class="thumb" aria-hidden="true">
+            @if (vehicle.primaryImageUrl) {
+              <img [src]="vehicle.primaryImageUrl" alt="" loading="lazy" />
+            } @else {
+              <mat-icon>directions_car</mat-icon>
+            }
+          </span>
+          <span class="vehicle-text">
+            <span class="vehicle-name">{{ vehicle.brandName }} {{ vehicle.modelName }} {{ vehicle.manufactureYear }}</span>
+            <span class="plate">{{ vehicle.plate }}</span>
+          </span>
+        </a>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="category">
+      <th mat-header-cell *matHeaderCellDef>Categoría</th>
+      <td mat-cell *matCellDef="let vehicle">{{ vehicle.categoryName }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Estado</th>
+      <td mat-cell *matCellDef="let vehicle">
+        @if (vehicle.active) {
+          <fs-status-badge [status]="vehicle.status" />
+        } @else {
+          <fs-status-badge status="INACTIVO" label="Dado de baja" />
+        }
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="dailyRate">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">Tarifa / día</th>
+      <td mat-cell *matCellDef="let vehicle" class="num fs-numeric">{{ vehicle.dailyRate | penCurrency }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="mileageKm">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">Kilometraje</th>
+      <td mat-cell *matCellDef="let vehicle" class="num fs-numeric">{{ vehicle.mileageKm | number }} km</td>
+    </ng-container>
+
+    <ng-container matColumnDef="documents">
+      <th mat-header-cell *matHeaderCellDef>Documentos</th>
+      <td mat-cell *matCellDef="let vehicle">
+        @switch (vehicle.documentAlert) {
+          @case ('EXPIRED') {
+            <fs-status-badge status="DOC" tone="danger" [label]="'Vencido ' + (vehicle.nextDocumentExpiry | limaDate)" />
+          }
+          @case ('EXPIRING') {
+            <fs-status-badge status="DOC" tone="warning" [label]="'Vence ' + (vehicle.nextDocumentExpiry | limaDate)" />
+          }
+          @default {
+            <span class="fs-muted fs-numeric">{{ vehicle.nextDocumentExpiry ? (vehicle.nextDocumentExpiry | limaDate) : 'Sin registrar' }}</span>
+          }
+        }
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef><span class="fs-sr-only">Acciones</span></th>
+      <td mat-cell *matCellDef="let vehicle" class="actions-cell">
+        <button mat-icon-button type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="'Acciones para ' + vehicle.plate">
+          <mat-icon>more_vert</mat-icon>
+        </button>
+        <mat-menu #menu="matMenu" xPosition="before">
+          <button mat-menu-item type="button" (click)="open(vehicle)">
+            <mat-icon>visibility</mat-icon><span>Ver detalle</span>
+          </button>
+          <a mat-menu-item [routerLink]="['/flota/vehiculos', vehicle.id, 'editar']" *fsHasPermission="'vehicle.update'">
+            <mat-icon>edit</mat-icon><span>Editar</span>
+          </a>
+          @if (canChangeStatus(vehicle)) {
+            <button mat-menu-item type="button" *fsHasPermission="'vehicle.change_status'" (click)="changeStatus(vehicle)">
+              <mat-icon>swap_horiz</mat-icon><span>Cambiar estado</span>
+            </button>
+          }
+          <button mat-menu-item type="button" *fsHasPermission="'vehicle.delete'" (click)="toggleActive(vehicle)">
+            <mat-icon>{{ vehicle.active ? 'archive' : 'unarchive' }}</mat-icon>
+            <span>{{ vehicle.active ? 'Dar de baja' : 'Reactivar' }}</span>
+          </button>
+        </mat-menu>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns" [class.inactive]="!row.active"></tr>
+    <tr class="mat-row" *matNoDataRow>
+      <td class="empty" [attr.colspan]="columns.length">
+        @if (loadError()) {
+          {{ loadError() }}
+        } @else if (!result.isLoading()) {
+          No hay vehículos que coincidan con los filtros.
+        }
+      </td>
+    </tr>
+  </table>
+  <mat-paginator
+    [length]="total()"
+    [pageIndex]="pageIndex()"
+    [pageSize]="pageSize()"
+    [pageSizeOptions]="[10, 20, 50, 100]"
+    (page)="onPage($event)"
+    aria-label="Paginación de vehículos"
+  />
+</div>

@@ -1,0 +1,99 @@
+// Estilos comunes de las vistas de reportes (PRD-10).
+@use '../billing/billing-shared';
+
+.error {
+  color: var(--fs-danger);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: var(--fs-space-4);
+  align-items: start;
+  margin-bottom: var(--fs-space-4);
+}
+
+.panel {
+  padding: var(--fs-space-4) var(--fs-space-5) var(--fs-space-5);
+
+  h2 {
+    margin: 0 0 var(--fs-space-3);
+    font-size: var(--fs-text-lg);
+  }
+}
+
+.stack > .panel + .panel {
+  margin-top: var(--fs-space-4);
+}
+
+.empty-chart {
+  display: grid;
+  place-items: center;
+  min-height: 200px;
+  color: var(--fs-text-muted);
+  font-size: var(--fs-text-sm);
+  text-align: center;
+}
+
+// Lista de barras horizontales (método de pago, categoría).
+.bars {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px var(--fs-space-3);
+    padding: var(--fs-space-2) 0;
+    font-size: var(--fs-text-sm);
+  }
+
+  .track {
+    grid-column: 1 / -1;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--fs-surface-muted);
+
+    > span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--fs-primary);
+    }
+  }
+}
+
+details.data {
+  margin-top: var(--fs-space-3);
+
+  summary {
+    color: var(--fs-primary);
+    font-size: var(--fs-text-sm);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .fs-table-wrapper {
+    max-height: 320px;
+    margin-top: var(--fs-space-2);
+    overflow: auto;
+  }
+}
+
+.muted {
+  color: var(--fs-text-muted);
+}
+
+@media (max-width: 959.98px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .panel {
+    padding: var(--fs-space-3) var(--fs-space-4) var(--fs-space-4);
+  }
+}
